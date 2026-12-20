@@ -166,7 +166,7 @@ td.num{text-align:right;white-space:nowrap}
 
 <script>
 'use strict';
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.1';
 const DB_NAME = 'ortho-video-survey', STORE = 'responses', LS_KEY = 'ortho-video-survey-responses';
 
 /* ======================= Survey definition (wording = paper questionnaire) ======================= */
@@ -178,7 +178,6 @@ const PAGES = [
   {key:'age',    sec:SEC1, q:'年齢', opts:['59歳以下','60代','70代','80歳以上'], layout:'col2'},
   {key:'sex',    sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
   {key:'writer', sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
-  {key:'place',  sec:SEC1, q:'見た場所（任意）', opts:['病院で','自宅で'], layout:'col2', optional:true},
   {key:'q1', sec:SEC2, q:'問1　動画の内容に満足しましたか。', opts:['満足','やや満足','ふつう','やや不満','不満'], layout:'row5'},
   {key:'q2', sec:SEC2, q:'問2　動画の長さはいかがでしたか。', opts:['長い','ちょうどよい','短い'], layout:'row3'},
   {key:'q3', sec:SEC2, q:'問3　手術の内容がわかった', opts:SCALE5, layout:'row5'},
@@ -530,8 +529,8 @@ function renderDash(){
 
   // Charts
   const charts = h('div', {class:'charts'});
-  charts.append(h('div', {class:'panel'}, h('h2', null, '問1　動画の内容の満足度'), vbarChart(PAGES[5].opts, countBy(recs, 'q1', PAGES[5].opts), ['#0f7a6c','#4fae9b','#c9b98f','#e0a05a','#c9604a'])));
-  charts.append(h('div', {class:'panel'}, h('h2', null, '問2　動画の長さ'), vbarChart(PAGES[6].opts, countBy(recs, 'q2', PAGES[6].opts), ['#e0a05a','#0f7a6c','#6f8fc9'])));
+  charts.append(h('div', {class:'panel'}, h('h2', null, '問1　動画の内容の満足度'), vbarChart(PAGES[4].opts, countBy(recs, 'q1', PAGES[4].opts), ['#0f7a6c','#4fae9b','#c9b98f','#e0a05a','#c9604a'])));
+  charts.append(h('div', {class:'panel'}, h('h2', null, '問2　動画の長さ'), vbarChart(PAGES[5].opts, countBy(recs, 'q2', PAGES[5].opts), ['#e0a05a','#0f7a6c','#6f8fc9'])));
   charts.append(h('div', {class:'panel wide'}, h('h2', null, '問3〜問12　平均スコア（5点満点）'), hbarChart(recs)));
   charts.append(h('div', {class:'panel wide'}, h('h2', null, '回答者について'), demoChart(recs)));
   dashEl.append(charts);
@@ -563,7 +562,7 @@ function renderDash(){
   const listPanel = h('div', {class:'panel'}, h('h2', null, '回答一覧（' + recs.length + '件）'));
   if (!recs.length) listPanel.append(h('div', {class:'empty'}, '回答はまだありません'));
   else {
-    const cols = [['submittedAt','回答日時'],['video','動画'],['age','年齢'],['sex','性別'],['writer','記入した方'],['place','見た場所']].concat(QKEYS.map(k => [k, k.replace('q','問')]));
+    const cols = [['submittedAt','回答日時'],['video','動画'],['age','年齢'],['sex','性別'],['writer','記入した方']].concat(QKEYS.map(k => [k, k.replace('q','問')]));
     const tbl = h('table', {id:'respTable'},
       h('thead', null, h('tr', null, h('th', null, 'No.'), cols.map(c => h('th', null, c[1])), h('th', null, ''))),
       h('tbody', null, recs.slice().reverse().map((r, i) => h('tr', {'data-id': r.id},
@@ -639,7 +638,6 @@ function demoChart(recs){
     ['年齢', 'age', PAGES[1].opts],
     ['性別', 'sex', PAGES[2].opts],
     ['記入した方', 'writer', PAGES[3].opts],
-    ['見た場所', 'place', PAGES[4].opts],
   ];
   const W = 1040, colW = W / groups.length, T = 34, rowH = 34;
   const maxRows = Math.max(...groups.map(g => g[2].length));
@@ -671,13 +669,13 @@ function csvCell(v){
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function exportCSV(recs){
-  const header = ['No.','回答ID','回答日時','ご覧になった動画','年齢','性別','記入した方','見た場所',
+  const header = ['No.','回答ID','回答日時','ご覧になった動画','年齢','性別','記入した方',
     '問1 満足度','問2 長さ','問3 手術の内容がわかった','問4 入院中の流れや、手術後の経過がわかった','問5 リハビリの内容がわかった',
     '問6 気をつける動きがわかった','問7 話す速さはちょうどよかった','問8 声は聞き取りやすかった','問9 文字や絵は見やすかった',
     '問10 手術への不安が少なくなった','問11 同じ手術を受ける方にすすめたい','問12 もう一度見たい',
     '問13 わかりにくかったところ','問14 もっと知りたいこと','問15 その他、ご意見・ご感想'];
   const rows = [header];
-  recs.forEach((r, i) => rows.push([i + 1, r.id, fmtStamp(r.submittedAt), r.video, r.age, r.sex, r.writer, r.place,
+  recs.forEach((r, i) => rows.push([i + 1, r.id, fmtStamp(r.submittedAt), r.video, r.age, r.sex, r.writer,
     ...QKEYS.map(k => r[k]), r.q13, r.q14, r.q15]));
   const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
   downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}), '動画満足度アンケート_' + stampFile() + '.csv');
@@ -696,7 +694,9 @@ async function importJSON(file){
     if (!list) throw new Error('format');
     const ok = await confirmDialog({title:'バックアップから復元', message:'ファイルの中の回答 ' + list.length + ' 件を、この端末の回答に追加します。同じ回答は重複しません。よろしいですか？', ok:'復元する'});
     if (!ok) return;
-    const res = await Store.merge(list);
+    // older v1.0 backups may contain place / location fields; ignore them cleanly
+    const cleaned = list.map(r => { if (r && typeof r === 'object') { const c = Object.assign({}, r); delete c.place; delete c.location; return c; } return r; });
+    const res = await Store.merge(cleaned);
     allRecords = await Store.all(); renderDash();
     toast('復元しました：追加 ' + res.added + ' 件、重複などで追加しなかったもの ' + res.skipped + ' 件');
   } catch (e) {
