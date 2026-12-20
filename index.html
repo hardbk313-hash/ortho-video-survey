@@ -100,6 +100,10 @@ textarea.free{flex:1;width:100%;resize:none;font-family:inherit;font-size:clamp(
   .choices.grid6{margin-top:6px;gap:6px}
   .choices.grid6 .choice{min-height:56px;font-size:clamp(20px,2.5vw,26px)}
 }
+.sdm-credit{flex:none;text-align:center;font-size:11px;line-height:1.35;color:#6d7773;padding:1px 4px 0}
+.credit{max-width:900px;width:100%;margin:4px auto 0;background:#fbfaf6;border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:left;font-size:12.5px;line-height:1.5;color:#4d5a56}
+.credit .credit-title{font-weight:700;color:#3d4744;margin-bottom:2px}
+#dash .credit{margin-top:16px;font-size:13px}
 /* Thanks */
 .thanks{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(14px,3vh,34px)}
 .thanks .ok{width:clamp(70px,12vh,110px);height:clamp(70px,12vh,110px);border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(40px,7vh,64px)}
@@ -194,7 +198,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.0';
+const APP_VERSION = 'v2.1';
 const DB_NAME = 'ortho-video-survey', STORE = 'responses', LS_KEY = 'ortho-video-survey-responses';
 
 /* ======================= Survey definition ======================= */
@@ -205,23 +209,25 @@ const SAT5 = ['満足','やや満足','ふつう','やや不満','不満'];
 // 日本語版 SDM-Q-9（後藤・有森訳, 2012承認）の6段階：0〜5
 const SDM6 = ['全く当てはまらない','ほとんど当てはまらない','どちらかといえば当てはまらない','どちらかといえば当てはまる','おおむね当てはまる','よく当てはまる'];
 const SEC1 = '1．あなたについて';
-const SEC2 = '2．説明のわかりやすさ・納得感';
+const SEC2 = '2．SDM-Q-9（日本語版）';
 const SEC3 = '3．手術説明の理解度・満足度';
 const SEC4 = '4．動画の評価';
 const SEC5 = '5．ご自由にお書きください';
 
-// SDM-Q-9 参考9項目（内容は日本語版SDM-Q-9に準拠し、高齢の患者さん向けに表現を調整）
+// SDM-Q-9 日本語版（公式PDF）の9項目：文言は改変せずそのまま使用
 const SDM_ITEMS = [
-  '先生は、治療について何かを決めなければならないことを、はっきりと伝えてくれましたか',
-  '先生は、私が決めることにどのように関わりたいかを、ていねいに確かめてくれましたか',
-  '先生は、今回の症状に対して、いろいろな治療の選択肢があることを伝えてくれましたか',
-  '先生は、それぞれの選択肢のよい点（メリット）と悪い点（デメリット）を、はっきり説明してくれましたか',
-  '先生は、説明された内容をすべて理解できるように、助けてくれましたか',
-  '先生は、私がどの治療を希望するか、聞いてくれましたか',
-  '先生と私は、それぞれの治療方法について、十分に比べて考えましたか',
-  '先生と私は、一緒に治療方法を選びましたか',
-  '先生と私は、これからの治療の進め方について、意見が一致しましたか',
+  '医師は、治療に関して何らかの決定をしなければならない事があるということを明確に伝えてくれた',
+  '医師は、私がどのように決定に関わりたいかを丁寧に確認をしてくれた',
+  '医師は、今回の病状に対して様々な治療の選択肢があることを伝えてくれた',
+  '医師は、それぞれの選択肢におけるメリット(利点)とデメリット(欠点)を明確に説明してくれた',
+  '医師は、(説明された) 全ての情報を理解できるように私をサポートしてくれた',
+  '医師は、私が治療においてどの選択肢を希望するのか訊いてくれた',
+  '医師と私は、それぞれの治療方法について徹底的に比較検討した',
+  '医師と私は、一緒に治療上の選択肢を選んだ',
+  '医師と私は、今後の治療の進め方について合意した',
 ];
+// 公式の説明文（日本語版SDM-Q-9）
+const SDM_LEAD = '今回の受診に関する下記の 9 項目について、それぞれ最も当てはまるものに☑をして下さい。';
 const SDM_SHORT = [
   'SDM1 決める必要があることを伝えた',
   'SDM2 どう関わりたいか確かめた',
@@ -241,7 +247,7 @@ const P_BASIC = [
   {key:'sex',     sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
   {key:'writer',  sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
 ];
-const P_SDM = SDM_ITEMS.map((t, i) => ({key:'sdm' + (i + 1), sec:SEC2, q:'質問' + (i + 1) + '　' + t, opts:SDM6, layout:'grid6', sdm:true, note:'あてはまるものを1つ選んでください'}));
+const P_SDM = SDM_ITEMS.map((t, i) => ({key:'sdm' + (i + 1), sec:SEC2, q:'質問' + (i + 1) + '　' + t, opts:SDM6, layout:'grid6', sdm:true, note:SDM_LEAD}));
 const P_UND = [
   {key:'sat', sec:SEC3, q:'説明全体に満足しましたか。', opts:SAT5, layout:'row5'},
   {key:'u1',  sec:SEC3, q:'手術の内容がわかった', opts:SCALE5, layout:'row5'},
@@ -276,6 +282,19 @@ function flowPages(ans){
   const base = P_BASIC.concat(P_SDM, P_UND);
   if (ans.mode === MODE_VIDEO) return base.concat(P_VIDEO, P_FREE);
   return base.concat(P_FREE);
+}
+
+
+/* ======================= SDM-Q-9 credit (CC BY-NC-ND 4.0) ======================= */
+const SDM_CREDIT_SHORT = 'SDM-Q-9 日本語版：後藤友子・有森直子（2012年2月 承認）／原版：Martin Härter & Isabelle Scholl, University Medical Center Hamburg-Eppendorf／CC BY-NC-ND 4.0';
+function sdmCreditBox(id){
+  return h('div', {class:'credit', id},
+    h('div', {class:'credit-title'}, 'SDM-Q-9（日本語版）について'),
+    h('div', null, 'このアンケートの「2．SDM-Q-9（日本語版）」の9項目と6段階の回答は、公式の日本語版SDM-Q-9の文言を改変せずに使用しています。'),
+    h('div', null, '日本語版開発者：後藤友子（Goto Yuko）、有森直子（Naoko Arimori）　／　日本語版として承認された日付：2012年2月'),
+    h('div', null, '原版 “9-Item Shared Decision Making Questionnaire (SDM-Q-9)” 開発者の許可を得て翻訳作成しました。原版の開発者：Martin Härter & Isabelle Scholl (University Medical Center Hamburg-Eppendorf, Germany)'),
+    h('div', null, 'This work is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License. （表示形式を紙から画面に変えたほかは変更していません）'),
+    h('div', null, 'ライセンス：creativecommons.org/licenses/by-nc-nd/4.0/'));
 }
 
 /* ======================= Storage: IndexedDB with localStorage fallback ======================= */
@@ -456,7 +475,8 @@ function renderIntro(){
       h('li', null, 'お名前は書かなくてよいアンケートです'),
       h('li', null, 'お答えの内容が治療に影響することはありません'),
       h('li', null, '数分で終わります')),
-    h('button', {class:'btn-start', id:'startBtn', onclick: () => { answers = {}; step = 0; screen = 'wizard'; renderPatient(); }}, 'アンケートをはじめる'));
+    h('button', {class:'btn-start', id:'startBtn', onclick: () => { answers = {}; step = 0; screen = 'wizard'; renderPatient(); }}, 'アンケートをはじめる'),
+    sdmCreditBox('introCredit'));
 }
 
 function renderWizard(stage){
@@ -507,6 +527,7 @@ function renderWizard(stage){
   }
   area.append(h('div', {class:'hint', id:'hint', 'aria-live':'polite'}, hintMsg));
   stage.append(area);
+  if (p.sdm) stage.append(h('div', {class:'sdm-credit', id:'sdmCredit'}, SDM_CREDIT_SHORT));
   const isLast = step === flow.length - 1;
   const nextBtn = nextBtnEl = h('button', {class:'btn-next' + (isLast ? ' submit' : ''), id:'nextBtn', onclick: onNext});
   stage.append(h('div', {class:'nav'},
@@ -727,6 +748,7 @@ function renderDash(){
     listPanel.append(h('div', {class:'tablewrap'}, tbl));
   }
   dashEl.append(listPanel);
+  dashEl.append(sdmCreditBox('dashCredit'));
   dashEl.append(h('p', {class:'note', style:'text-align:center'}, '説明アンケート ' + APP_VERSION));
 }
 function modeTag(r){ return isVideoGroup(r) ? h('span', {class:'tag video'}, '動画あり') : h('span', {class:'tag novideo'}, '動画なし'); }
