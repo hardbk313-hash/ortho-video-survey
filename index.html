@@ -41,6 +41,28 @@ body.patient{height:100vh;height:100dvh;overflow:hidden}
 .stage{flex:1;display:flex;flex-direction:column;min-height:0;max-width:980px;width:100%;margin:0 auto}
 .footer-ver{text-align:center;font-size:12px;color:#9aa39f;padding-top:2px}
 
+/* v2.2 staff pre-entry */
+.staffwrap{flex:1;display:flex;flex-direction:column;min-height:0;padding:2px 4px}
+.staffbadge{display:inline-flex;align-items:center;background:#fff4dc;color:#7a4e0c;border:2px solid #e2b35a;border-radius:12px;padding:6px 16px;font-size:clamp(16px,2.2vw,20px);font-weight:800}
+.stafftitle{text-align:center;margin:clamp(4px,1vh,10px) 0 0;color:var(--primary-dark);font-size:clamp(24px,3.4vw,34px)}
+.staffbody{flex:1;display:grid;grid-template-columns:1fr;gap:clamp(6px,1.3vh,16px);align-content:center;max-width:880px;width:100%;margin:0 auto;min-height:0}
+.sfield{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(6px,1.2vh,12px) clamp(12px,2vw,20px);box-shadow:var(--shadow)}
+.slbl{display:block;font-size:clamp(19px,2.6vw,25px);font-weight:700;margin-bottom:4px}
+.req{display:inline-block;margin-left:10px;background:#c0392b;color:#fff;font-size:.7em;border-radius:6px;padding:1px 8px;vertical-align:middle}
+input.hid{display:block;width:100%;max-width:460px;min-height:64px;font-size:clamp(26px,3.6vw,36px);font-family:inherit;letter-spacing:.1em;font-variant-numeric:tabular-nums;border:3px solid #c9c1b0;border-radius:14px;padding:4px 16px;background:#fff;box-sizing:border-box}
+.shint{font-size:clamp(14px,1.8vw,17px);color:var(--muted);margin-top:4px}
+.serr{color:#b3261e;font-weight:700;font-size:clamp(15px,1.9vw,18px);margin-top:2px}
+.staffwrap .opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4vw,16px)}
+.staffwrap .opts.four{grid-template-columns:repeat(4,1fr)}
+.staffwrap .choice{min-height:clamp(60px,8.5vh,84px)}
+#staffConfirmBtn{white-space:nowrap;font-size:clamp(18px,2.5vw,26px)}
+td .hid{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (orientation:landscape) and (min-width:900px){
+  .staffbody{grid-template-columns:1fr 1fr;max-width:1100px}
+  .staffbody .sfield:last-child{grid-column:1 / -1}
+}
+@media (max-height:820px){ .staffwrap .choice{min-height:60px} input.hid{min-height:58px} }
+
 /* Intro */
 .intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(8px,1.8vh,20px);min-height:0}
 .intro h1{font-size:clamp(28px,4.4vw,46px);margin:0;color:var(--primary-dark);letter-spacing:.02em}
@@ -198,7 +220,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.1';
+const APP_VERSION = 'v2.2';
 const DB_NAME = 'ortho-video-survey', STORE = 'responses', LS_KEY = 'ortho-video-survey-responses';
 
 /* ======================= Survey definition ======================= */
@@ -243,8 +265,6 @@ const SDM_SHORT = [
 const P_BASIC = [
   {key:'surgery', sec:SEC1, q:'予定している手術の種類', opts:[TKA, THA], layout:'col1'},
   {key:'mode',    sec:SEC1, q:'今回の説明方法', opts:[MODE_VIDEO, MODE_NOVIDEO], layout:'col1'},
-  {key:'age',     sec:SEC1, q:'年齢', opts:['59歳以下','60代','70代','80歳以上'], layout:'col2'},
-  {key:'sex',     sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
   {key:'writer',  sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
 ];
 const P_SDM = SDM_ITEMS.map((t, i) => ({key:'sdm' + (i + 1), sec:SEC2, q:'質問' + (i + 1) + '　' + t, opts:SDM6, layout:'grid6', sdm:true, note:SDM_LEAD}));
@@ -437,13 +457,22 @@ function downloadBlob(blob, filename){
 /* ======================= Patient survey ======================= */
 const patientEl = document.getElementById('patient');
 const dashEl = document.getElementById('dash');
-let screen = 'intro';   // intro | wizard | thanks
+let screen = 'intro';   // intro | staff | wizard | thanks
+// v2.2: staff pre-entry (same convention as the PREMs / markerless apps): hospital ID, sex, age group
+const AGES = ['50代以下', '60代', '70代', '80代以上'];
+const SEXES = ['男性', '女性'];
+let staff = {hospitalId: '', sex: '', age: '', errors: {}};
+function normalizeId(s){
+  // full-width digits -> half-width, trim spaces
+  return String(s || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\s\u3000]/g, '');
+}
+function ageChoices(){ const a = AGES.slice(); for (const r of allRecords) if (r.age === '59歳以下' && !a.includes(r.age)) a.unshift('59歳以下'); return a; }
 let step = 0;           // index within the current flow
 let answers = {};
 let hintMsg = '';
 let nextBtnEl = null;
 
-function resetSurvey(){ answers = {}; step = 0; hintMsg = ''; screen = 'intro'; renderPatient(); }
+function resetSurvey(){ staff = {hospitalId: '', sex: '', age: '', errors: {}}; answers = {}; step = 0; hintMsg = ''; screen = 'intro'; renderPatient(); }
 
 function topbar(){
   return h('div', {class:'topbar'},
@@ -461,11 +490,48 @@ function renderPatient(){
   patientEl.append(topbar());
   const stage = h('div', {class:'stage'});
   if (screen === 'intro') stage.append(renderIntro());
+  else if (screen === 'staff') stage.append(renderStaff());
   else if (screen === 'wizard') renderWizard(stage);
   else stage.append(renderThanks());
   patientEl.append(stage, h('div', {class:'footer-ver'}, '説明アンケート ' + APP_VERSION));
 }
 
+function renderStaff(){
+  const s = staff;
+  const idInput = h('input', {type:'text', inputmode:'numeric', pattern:'[0-9]*', autocomplete:'off', autocorrect:'off', autocapitalize:'off', spellcheck:'false',
+    class:'hid', id:'hospital-id', value:s.hospitalId, placeholder:'例：00123456', 'aria-label':'病院ID（患者ID）',
+    oninput: e => { s.hospitalId = e.target.value; if (s.errors.id && normalizeId(e.target.value)) { s.errors.id = false; const er = document.getElementById('err-id'); if (er) er.remove(); } },
+    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }});
+  const optRow = (list, key, attr) => h('div', {class:'opts' + (list.length > 2 ? ' four' : '')}, list.map(o => h('button', {type:'button', class:'choice', [attr]:o, 'aria-pressed': s[key] === o ? 'true' : 'false',
+    onclick: () => { s[key] = o; s.errors[key] = false; renderPatient(); }}, h('span', {class:'mark', 'aria-hidden':'true'}), h('span', null, o))));
+  const e = s.errors || {};
+  return h('div', {class:'stage staffwrap', id:'staffScreen'},
+    h('div', {style:'text-align:center'}, h('div', {class:'staffbadge', id:'staffBadge'}, 'スタッフ入力（患者さんにお渡しする前にご入力ください）')),
+    h('h2', {class:'stafftitle'}, 'アンケートの準備'),
+    h('div', {class:'staffbody'},
+      h('div', {class:'sfield idfield'},
+        h('label', {for:'hospital-id', class:'slbl'}, '病院ID（患者ID）', h('span', {class:'req'}, '必須')),
+        idInput,
+        h('div', {class:'shint'}, '診察券などに記載されている病院ID（患者ID）をご入力ください。先頭の 0 もそのまま入力できます。'),
+        e.id ? h('div', {class:'serr', id:'err-id'}, '※ 病院ID（患者ID）をご入力ください。') : null),
+      h('div', {class:'sfield'},
+        h('div', {class:'slbl'}, '性別', h('span', {class:'req'}, '必須')),
+        optRow(SEXES, 'sex', 'data-sex'),
+        e.sex ? h('div', {class:'serr', id:'err-sex'}, '※ 性別をお選びください。') : null),
+      h('div', {class:'sfield'},
+        h('div', {class:'slbl'}, '年代', h('span', {class:'req'}, '必須')),
+        optRow(AGES, 'age', 'data-age'),
+        e.age ? h('div', {class:'serr', id:'err-age'}, '※ 年代をお選びください。') : null)),
+    h('div', {class:'nav'},
+      h('button', {class:'btn-back', id:'staffBackBtn', onclick: () => { screen = 'intro'; renderPatient(); }}, 'もどる'),
+      h('button', {class:'btn-next', id:'staffConfirmBtn', onclick: () => {
+        s.hospitalId = normalizeId(idInput.value);
+        s.errors = {id: !s.hospitalId, sex: !s.sex, age: !s.age};
+        if (s.errors.id || s.errors.sex || s.errors.age) { renderPatient(); return; }
+        answers.sex = s.sex; answers.age = s.age;
+        step = 0; screen = 'wizard'; renderPatient();
+      }}, '入力を確定して患者さんへ渡す ▶')));
+}
 function renderIntro(){
   return h('div', {class:'intro'},
     h('h1', null, '患者説明後のアンケート'),
@@ -475,7 +541,7 @@ function renderIntro(){
       h('li', null, 'お名前は書かなくてよいアンケートです'),
       h('li', null, 'お答えの内容が治療に影響することはありません'),
       h('li', null, '数分で終わります')),
-    h('button', {class:'btn-start', id:'startBtn', onclick: () => { answers = {}; step = 0; screen = 'wizard'; renderPatient(); }}, 'アンケートをはじめる'),
+    h('button', {class:'btn-start', id:'startBtn', onclick: () => { answers = {}; step = 0; staff = {hospitalId: '', sex: '', age: '', errors: {}}; screen = 'staff'; renderPatient(); }}, 'アンケートをはじめる'),
     sdmCreditBox('introCredit'));
 }
 
@@ -531,7 +597,7 @@ function renderWizard(stage){
   const isLast = step === flow.length - 1;
   const nextBtn = nextBtnEl = h('button', {class:'btn-next' + (isLast ? ' submit' : ''), id:'nextBtn', onclick: onNext});
   stage.append(h('div', {class:'nav'},
-    h('button', {class:'btn-back', id:'backBtn', onclick: () => { hintMsg = ''; if (step === 0) { screen = 'intro'; } else { step--; } renderPatient(); }}, 'もどる'),
+    h('button', {class:'btn-back', id:'backBtn', onclick: () => { hintMsg = ''; if (step === 0) { screen = 'staff'; } else { step--; } renderPatient(); }}, 'もどる'),
     nextBtn));
   updateNextLabel();
 }
@@ -575,7 +641,8 @@ function sdmScores(src){
 async function submitSurvey(){
   const now = new Date();
   const video = answers.mode === MODE_VIDEO;
-  const rec = {id: uuid(), submittedAt: now.toISOString(), appVersion: APP_VERSION, schema: 2};
+  const rec = {id: uuid(), submittedAt: now.toISOString(), appVersion: APP_VERSION, schema: 2, hospitalId: staff.hospitalId || ''};
+  rec.sex = staff.sex || answers.sex || ''; rec.age = staff.age || answers.age || '';
   for (const p of flowPages(answers)) {
     let v = answers[p.key];
     if (v === undefined) v = '';
@@ -730,7 +797,7 @@ function renderDash(){
   const listPanel = h('div', {class:'panel'}, h('h2', null, '回答一覧（' + recs.length + '件）'));
   if (!recs.length) listPanel.append(h('div', {class:'empty'}, '回答はまだありません'));
   else {
-    const cols = [['submittedAt','回答日時'],['mode','説明方法'],['surgery','手術の種類'],['age','年齢'],['sex','性別'],['writer','記入した方'],['sdmScore100','SDM 100点'],['sat','全体満足度'],
+    const cols = [['submittedAt','回答日時'],['hospitalId','病院ID（患者ID）'],['mode','説明方法'],['surgery','手術の種類'],['age','年代'],['sex','性別'],['writer','記入した方'],['sdmScore100','SDM 100点'],['sat','全体満足度'],
       ['u1','内容'],['u2','流れ'],['u3','リハ'],['u4','動き'],['u5','不安']];
     const tbl = h('table', {id:'respTable'},
       h('thead', null, h('tr', null, h('th', null, 'No.'), cols.map(c => h('th', null, c[1])), h('th', null, ''))),
@@ -738,10 +805,11 @@ function renderDash(){
         h('td', {class:'num'}, String(recs.length - i)),
         cols.map(c => h('td', null, c[0] === 'submittedAt' ? fmtStamp(r.submittedAt)
           : c[0] === 'mode' ? [modeTag(r), r.legacy ? h('span', {class:'tag legacy', style:'margin-left:4px'}, '旧') : null]
+          : c[0] === 'hospitalId' ? h('span', {class:'hid'}, r.hospitalId || '—')
           : c[0] === 'sdmScore100' ? fmtNum(sdm100(r))
           : String(r[c[0]] || ''))),
         h('td', null, h('button', {class:'dbtn small danger delBtn', onclick: async () => {
-          const ok = await confirmDialog({title:'この回答を削除しますか？', message: fmtStamp(r.submittedAt) + '　' + (r.surgery || '') + '　の回答を削除します。元にもどせません。', ok:'削除する', danger:true});
+          const ok = await confirmDialog({title:'この回答を削除しますか？', message: fmtStamp(r.submittedAt) + '　' + (r.hospitalId ? '病院ID：' + r.hospitalId + '　' : '') + (r.surgery || '') + '　の回答を削除します。元にもどせません。', ok:'削除する', danger:true});
           if (!ok) return;
           await Store.remove(r.id); allRecords = (await Store.all()).map(normalize); renderDash(); toast('削除しました');
         }}, '削除'))))));
@@ -842,9 +910,9 @@ function demoChart(recs){
   const groups = [
     ['説明方法', r => isVideoGroup(r) ? '動画あり' : '動画なし', ['動画あり','動画なし']],
     ['手術の種類', r => r.surgery, [TKA, THA]],
-    ['年齢', r => r.age, P_BASIC[2].opts],
-    ['性別', r => r.sex, P_BASIC[3].opts],
-    ['記入した方', r => r.writer, P_BASIC[4].opts],
+    ['年代', r => r.age, ageChoices()],
+    ['性別', r => r.sex, SEXES],
+    ['記入した方', r => r.writer, P_BASIC[2].opts],
   ];
   const W = 1040, colW = W / groups.length, T = 34, rowH = 34;
   const maxRows = Math.max(...groups.map(g => g[2].length));
@@ -884,12 +952,14 @@ function videoPanel(V){
 }
 
 /* ---- CSV / JSON ---- */
+// keep leading zeros of hospital ID (e.g. 00123456) in Excel, same as the PREMs / markerless apps
+function hidCell(id){ return id ? '="' + String(id).replace(/"/g, '') + '"' : ''; }
 function csvCell(v){
   v = v == null ? '' : String(v);
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function exportCSV(recs){
-  const header = ['No.','回答ID','回答日時','バージョン','説明方法','動画ありフラグ（1/0）','手術種類','年齢','性別','記入者'];
+  const header = ['No.','回答ID','回答日時','バージョン','説明方法','動画ありフラグ（1/0）','手術種類','病院ID（患者ID）','年代','性別','記入者'];
   for (let i = 1; i <= 9; i++) header.push('SDM' + i + '_回答', 'SDM' + i + '（0〜5）');
   header.push('SDM合計（0〜45）', 'SDM_100点換算', '説明全体の満足度');
   header.push('全体満足度（1〜5）', '手術の内容がわかった', '手術の内容がわかった（1〜5）', '入院中の流れや、手術後の経過がわかった', '入院中の流れや、手術後の経過がわかった（1〜5）',
@@ -901,7 +971,7 @@ function exportCSV(recs){
   const rows = [header];
   recs.forEach((r, i) => {
     const video = isVideoGroup(r);
-    const row = [i + 1, r.id, fmtStamp(r.submittedAt), r.legacy ? 'v1' : (r.appVersion || ''), video ? '動画あり' : '動画なし', video ? 1 : 0, r.surgery, r.age, r.sex, r.writer];
+    const row = [i + 1, r.id, fmtStamp(r.submittedAt), r.legacy ? 'v1' : (r.appVersion || ''), video ? '動画あり' : '動画なし', video ? 1 : 0, r.surgery, hidCell(r.hospitalId), r.age || '', r.sex || '', r.writer || ''];
     for (let k = 1; k <= 9; k++) {
       const v = r['sdm' + k];
       const ok = v != null && v !== '';

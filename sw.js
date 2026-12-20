@@ -1,5 +1,5 @@
 /* 動画満足度アンケート — offline cache (scope = this folder only) */
-const CACHE = 'ortho-video-survey-pwa-v2-1';
+const CACHE = 'ortho-video-survey-pwa-v2-2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
