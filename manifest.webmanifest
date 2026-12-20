@@ -1,6 +1,6 @@
 {
- "name": "手術説明動画についてのアンケート",
- "short_name": "動画アンケート",
+ "name": "患者説明後のアンケート",
+ "short_name": "説明アンケート",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

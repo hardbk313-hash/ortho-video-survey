@@ -7,18 +7,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0f7a6c">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="動画アンケート">
+<meta name="apple-mobile-web-app-title" content="説明アンケート">
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>手術説明動画についてのアンケート</title>
+<title>患者説明後のアンケート</title>
 <style>
 :root{
   --bg:#f7f3ea; --card:#ffffff; --ink:#1f2a28; --muted:#5c6b67;
   --primary:#0f7a6c; --primary-dark:#0a5a50; --primary-soft:#e3f1ee;
   --accent:#c8892b; --line:#d9d2c3; --sel:#0f7a6c; --danger:#b3402f;
+  --video:#0f7a6c; --novideo:#d08a2c;
   --shadow:0 3px 12px rgba(40,50,45,.10);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -60,14 +61,15 @@ body.patient{height:100vh;height:100dvh;overflow:hidden}
 .bar > div{height:100%;background:linear-gradient(90deg,#2aa18f,var(--primary));border-radius:8px;transition:width .2s}
 .qarea{flex:1;display:flex;flex-direction:column;min-height:0;padding:clamp(6px,1.6vh,18px) 4px 4px}
 .qhead{text-align:center}
-.qnum{display:inline-block;background:var(--primary-soft);color:var(--primary-dark);font-weight:700;border-radius:999px;padding:2px 16px;font-size:clamp(16px,2.1vw,20px);margin-bottom:4px}
 .qtitle{font-size:clamp(24px,3.6vw,38px);font-weight:700;margin:0;line-height:1.35}
+.qtitle.long{font-size:clamp(22px,3.1vw,34px)}
 .qnote{font-size:clamp(15px,2vw,19px);color:var(--muted);margin:4px 0 0}
 .choices{flex:1;display:grid;gap:clamp(8px,1.5vh,16px);align-content:center;margin-top:clamp(6px,1.4vh,16px);min-height:0}
 .choices.col1{grid-template-columns:1fr;max-width:760px;width:100%;margin-left:auto;margin-right:auto}
 .choices.col2{grid-template-columns:1fr 1fr}
 .choices.row5{grid-template-columns:repeat(5,1fr);align-content:center}
 .choices.row3{grid-template-columns:repeat(3,1fr)}
+.choices.grid6{grid-template-columns:1fr;max-width:760px;width:100%;margin-left:auto;margin-right:auto;gap:clamp(6px,1.2vh,14px)}
 .choice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:clamp(60px,9.5vh,96px);
   background:var(--card);border:3px solid #c9c1b0;border-radius:18px;font-size:clamp(20px,2.9vw,30px);font-weight:700;color:var(--ink);
   padding:8px 14px;box-shadow:var(--shadow);text-align:center;line-height:1.3;position:relative}
@@ -78,6 +80,9 @@ body.patient{height:100vh;height:100dvh;overflow:hidden}
 .choices.row5 .choice{flex-direction:column;gap:8px;min-height:clamp(110px,24vh,220px);font-size:clamp(18px,2.5vw,27px);padding:10px 6px}
 .choices.row5 .choice .mark{font-size:1em}
 .choices.row3 .choice{min-height:clamp(90px,20vh,200px);font-size:clamp(22px,3.2vw,34px)}
+.choices.grid6 .choice{justify-content:flex-start;text-align:left;min-height:clamp(58px,8.2vh,84px);font-size:clamp(20px,2.8vw,29px);padding:6px 22px}
+.choices.grid6 .choice .num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:#eef1ef;color:#4d5a56;font-size:.8em}
+.choices.grid6 .choice[aria-pressed="true"] .num{background:var(--primary);color:#fff}
 .hint{min-height:1.5em;text-align:center;color:var(--danger);font-weight:700;font-size:clamp(16px,2.1vw,20px)}
 .freewrap{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:clamp(6px,1.4vh,16px)}
 textarea.free{flex:1;width:100%;resize:none;font-family:inherit;font-size:clamp(20px,2.6vw,26px);line-height:1.5;padding:14px 16px;border:3px solid #c9c1b0;border-radius:16px;background:#fff;color:var(--ink);min-height:80px}
@@ -88,6 +93,13 @@ textarea.free{flex:1;width:100%;resize:none;font-family:inherit;font-size:clamp(
 .btn-next:active{transform:translateY(2px);box-shadow:0 2px 0 var(--primary-dark)}
 .btn-next.submit{background:#b8651b;border-color:#b8651b;box-shadow:0 4px 0 #8a4a12}
 
+/* Short screens (landscape tablets): tighten SDM pages so nothing overlaps */
+@media (max-height:820px) and (min-width:601px){
+  .qarea{padding-top:4px}
+  .qtitle.long{font-size:clamp(20px,2.7vw,28px)}
+  .choices.grid6{margin-top:6px;gap:6px}
+  .choices.grid6 .choice{min-height:56px;font-size:clamp(20px,2.5vw,26px)}
+}
 /* Thanks */
 .thanks{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(14px,3vh,34px)}
 .thanks .ok{width:clamp(70px,12vh,110px);height:clamp(70px,12vh,110px);border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(40px,7vh,64px)}
@@ -129,6 +141,7 @@ body.dash{overflow:auto;background:#f3f5f4}
 .dbtn.small{min-height:40px;font-size:15px;padding:4px 12px}
 .panel{background:#fff;border:1px solid #d6dedb;border-radius:14px;padding:14px 16px;margin-top:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .panel h2{font-size:20px;margin:0 0 10px;color:#243330}
+.panel.compare{border:2px solid #bcd6d0}
 .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
 .filters label{display:flex;flex-direction:column;font-size:15px;color:var(--muted);font-weight:600;gap:4px}
 .filters select,.filters input{min-height:46px;font-size:17px;border:2px solid #c3ccc9;border-radius:10px;padding:4px 10px;background:#fff;font-family:inherit}
@@ -142,6 +155,19 @@ body.dash{overflow:auto;background:#f3f5f4}
 .kpi .k{font-size:15px;color:var(--muted);font-weight:600}
 .kpi .v{font-size:34px;font-weight:800;color:var(--primary-dark);line-height:1.2}
 .kpi .s{font-size:13px;color:#7a8581}
+.cmpcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grpcard{border-radius:12px;padding:10px 14px;border:2px solid}
+.grpcard.video{border-color:var(--video);background:#f1f8f6}
+.grpcard.novideo{border-color:var(--novideo);background:#fdf7ee}
+.grpcard h3{margin:0 0 6px;font-size:19px}
+.grpcard.video h3{color:var(--video)}
+.grpcard.novideo h3{color:#a0651a}
+.grpcard .line{display:flex;justify-content:space-between;gap:8px;font-size:16px;padding:2px 0;border-top:1px dashed #d6dedb}
+.grpcard .line b{font-size:18px}
+.legend{display:flex;gap:18px;font-size:15px;margin:4px 0 6px}
+.legend span::before{content:"";display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .lv::before{background:var(--video)}
+.legend .ln::before{background:var(--novideo)}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .charts .wide{grid-column:1 / -1}
 svg.chart{width:100%;height:auto;display:block;font-family:inherit}
@@ -150,13 +176,15 @@ svg.chart{width:100%;height:auto;display:block;font-family:inherit}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{border-bottom:1px solid #e1e6e4;padding:7px 8px;text-align:left;vertical-align:top}
 th{background:#eef3f1;font-weight:700;white-space:nowrap}
-td.num{text-align:right;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
 .tablewrap{overflow-x:auto}
 .comment{border-left:4px solid var(--primary);background:#f6faf9;padding:6px 10px;margin:6px 0;border-radius:0 8px 8px 0;white-space:pre-wrap}
 .comment .meta{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;border-radius:6px;padding:0 6px;font-size:13px;font-weight:700;color:#fff}
+.tag.video{background:var(--video)} .tag.novideo{background:var(--novideo)} .tag.legacy{background:#7a8581}
 .empty{color:var(--muted);text-align:center;padding:16px}
 .hidden-file{display:none}
-@media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.cmpcards{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="patient">
@@ -166,41 +194,89 @@ td.num{text-align:right;white-space:nowrap}
 
 <script>
 'use strict';
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v2.0';
 const DB_NAME = 'ortho-video-survey', STORE = 'responses', LS_KEY = 'ortho-video-survey-responses';
 
-/* ======================= Survey definition (wording = paper questionnaire) ======================= */
+/* ======================= Survey definition ======================= */
 const TKA = '膝の手術（人工膝関節）', THA = '股関節の手術（人工股関節）';
+const MODE_VIDEO = '動画での説明を受けた（動画あり）', MODE_NOVIDEO = '動画なしの説明を受けた（動画なし）';
 const SCALE5 = ['とてもそう思う','そう思う','どちらともいえない','あまりそう思わない','まったくそう思わない'];
-const SEC1 = '1．あなたについて', SEC2 = '2．動画についてお聞きします', SEC3 = '3．ご自由にお書きください';
-const PAGES = [
-  {key:'video',  sec:SEC1, q:'ご覧になった動画', opts:[TKA, THA], layout:'col1'},
-  {key:'age',    sec:SEC1, q:'年齢', opts:['59歳以下','60代','70代','80歳以上'], layout:'col2'},
-  {key:'sex',    sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
-  {key:'writer', sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
-  {key:'q1', sec:SEC2, q:'問1　動画の内容に満足しましたか。', opts:['満足','やや満足','ふつう','やや不満','不満'], layout:'row5'},
-  {key:'q2', sec:SEC2, q:'問2　動画の長さはいかがでしたか。', opts:['長い','ちょうどよい','短い'], layout:'row3'},
-  {key:'q3', sec:SEC2, q:'問3　手術の内容がわかった', opts:SCALE5, layout:'row5'},
-  {key:'q4', sec:SEC2, q:'問4　入院中の流れや、手術後の経過がわかった', opts:SCALE5, layout:'row5'},
-  {key:'q5', sec:SEC2, q:'問5　リハビリの内容がわかった', opts:SCALE5, layout:'row5'},
-  {key:'q6', sec:SEC2, q:'問6', opts:SCALE5, layout:'row5', adaptive:true},
-  {key:'q7', sec:SEC2, q:'問7　話す速さはちょうどよかった', opts:SCALE5, layout:'row5'},
-  {key:'q8', sec:SEC2, q:'問8　声は聞き取りやすかった', opts:SCALE5, layout:'row5'},
-  {key:'q9', sec:SEC2, q:'問9　文字や絵は見やすかった', opts:SCALE5, layout:'row5'},
-  {key:'q10', sec:SEC2, q:'問10　手術への不安が少なくなった', opts:SCALE5, layout:'row5'},
-  {key:'q11', sec:SEC2, q:'問11　同じ手術を受ける方にすすめたい', opts:SCALE5, layout:'row5'},
-  {key:'q12', sec:SEC2, q:'問12　もう一度見たい', opts:SCALE5, layout:'row5'},
-  {key:'q13', sec:SEC3, q:'問13　わかりにくかったところ', free:true, optional:true},
-  {key:'q14', sec:SEC3, q:'問14　もっと知りたいこと', free:true, optional:true},
-  {key:'q15', sec:SEC3, q:'問15　その他、ご意見・ご感想', free:true, optional:true},
+const SAT5 = ['満足','やや満足','ふつう','やや不満','不満'];
+// 日本語版 SDM-Q-9（後藤・有森訳, 2012承認）の6段階：0〜5
+const SDM6 = ['全く当てはまらない','ほとんど当てはまらない','どちらかといえば当てはまらない','どちらかといえば当てはまる','おおむね当てはまる','よく当てはまる'];
+const SEC1 = '1．あなたについて';
+const SEC2 = '2．説明のわかりやすさ・納得感';
+const SEC3 = '3．手術説明の理解度・満足度';
+const SEC4 = '4．動画の評価';
+const SEC5 = '5．ご自由にお書きください';
+
+// SDM-Q-9 参考9項目（内容は日本語版SDM-Q-9に準拠し、高齢の患者さん向けに表現を調整）
+const SDM_ITEMS = [
+  '先生は、治療について何かを決めなければならないことを、はっきりと伝えてくれましたか',
+  '先生は、私が決めることにどのように関わりたいかを、ていねいに確かめてくれましたか',
+  '先生は、今回の症状に対して、いろいろな治療の選択肢があることを伝えてくれましたか',
+  '先生は、それぞれの選択肢のよい点（メリット）と悪い点（デメリット）を、はっきり説明してくれましたか',
+  '先生は、説明された内容をすべて理解できるように、助けてくれましたか',
+  '先生は、私がどの治療を希望するか、聞いてくれましたか',
+  '先生と私は、それぞれの治療方法について、十分に比べて考えましたか',
+  '先生と私は、一緒に治療方法を選びましたか',
+  '先生と私は、これからの治療の進め方について、意見が一致しましたか',
 ];
-const QKEYS = ['q1','q2','q3','q4','q5','q6','q7','q8','q9','q10','q11','q12'];
-function q6Text(video){
-  if (video === TKA) return '問6　気をつける動きがわかった（膝に負担のかかる動きなど）';
-  if (video === THA) return '問6　気をつける動きがわかった（脱臼予防など）';
-  return '問6　気をつける動きがわかった';
+const SDM_SHORT = [
+  'SDM1 決める必要があることを伝えた',
+  'SDM2 どう関わりたいか確かめた',
+  'SDM3 治療の選択肢があると伝えた',
+  'SDM4 よい点・悪い点を説明した',
+  'SDM5 理解できるよう助けた',
+  'SDM6 どの選択肢を希望するか聞いた',
+  'SDM7 治療方法を比べて考えた',
+  'SDM8 一緒に治療方法を選んだ',
+  'SDM9 進め方について合意した',
+];
+
+const P_BASIC = [
+  {key:'surgery', sec:SEC1, q:'予定している手術の種類', opts:[TKA, THA], layout:'col1'},
+  {key:'mode',    sec:SEC1, q:'今回の説明方法', opts:[MODE_VIDEO, MODE_NOVIDEO], layout:'col1'},
+  {key:'age',     sec:SEC1, q:'年齢', opts:['59歳以下','60代','70代','80歳以上'], layout:'col2'},
+  {key:'sex',     sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
+  {key:'writer',  sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
+];
+const P_SDM = SDM_ITEMS.map((t, i) => ({key:'sdm' + (i + 1), sec:SEC2, q:'質問' + (i + 1) + '　' + t, opts:SDM6, layout:'grid6', sdm:true, note:'あてはまるものを1つ選んでください'}));
+const P_UND = [
+  {key:'sat', sec:SEC3, q:'説明全体に満足しましたか。', opts:SAT5, layout:'row5'},
+  {key:'u1',  sec:SEC3, q:'手術の内容がわかった', opts:SCALE5, layout:'row5'},
+  {key:'u2',  sec:SEC3, q:'入院中の流れや、手術後の経過がわかった', opts:SCALE5, layout:'row5'},
+  {key:'u3',  sec:SEC3, q:'リハビリの内容がわかった', opts:SCALE5, layout:'row5'},
+  {key:'u4',  sec:SEC3, q:'気をつける動きがわかった', opts:SCALE5, layout:'row5', adaptive:true},
+  {key:'u5',  sec:SEC3, q:'手術への不安が少なくなった', opts:SCALE5, layout:'row5'},
+];
+const P_VIDEO = [
+  {key:'vlen',   sec:SEC4, q:'動画の長さはいかがでしたか', opts:['長い','ちょうどよい','短い'], layout:'row3'},
+  {key:'vspeed', sec:SEC4, q:'動画の話す速さはちょうどよかった', opts:SCALE5, layout:'row5'},
+  {key:'vvoice', sec:SEC4, q:'動画の声は聞き取りやすかった', opts:SCALE5, layout:'row5'},
+  {key:'vvisual',sec:SEC4, q:'動画の文字や絵は見やすかった', opts:SCALE5, layout:'row5'},
+  {key:'vrec',   sec:SEC4, q:'同じ手術を受ける方に動画をすすめたい', opts:SCALE5, layout:'row5'},
+  {key:'vagain', sec:SEC4, q:'動画をもう一度見たい', opts:SCALE5, layout:'row5'},
+];
+const P_FREE = [
+  {key:'f1', sec:SEC5, q:'わかりにくかったところ', free:true, optional:true},
+  {key:'f2', sec:SEC5, q:'もっと知りたいこと', free:true, optional:true},
+  {key:'f3', sec:SEC5, q:'その他、ご意見・ご感想', free:true, optional:true},
+];
+const ALL_PAGES = P_BASIC.concat(P_SDM, P_UND, P_VIDEO, P_FREE);
+
+function u4Text(surgery){
+  if (surgery === TKA) return '気をつける動きがわかった（膝に負担のかかる動きなど）';
+  if (surgery === THA) return '気をつける動きがわかった（脱臼予防など）';
+  return '気をつける動きがわかった';
 }
-function pageTitle(p, ans){ return p.adaptive ? q6Text(ans.video) : p.q; }
+function pageTitle(p, ans){ return p.adaptive ? u4Text(ans.surgery) : p.q; }
+// pages shown for the current answers (video section only for 動画あり)
+function flowPages(ans){
+  const base = P_BASIC.concat(P_SDM, P_UND);
+  if (ans.mode === MODE_VIDEO) return base.concat(P_VIDEO, P_FREE);
+  return base.concat(P_FREE);
+}
 
 /* ======================= Storage: IndexedDB with localStorage fallback ======================= */
 let dbPromise = null, useLS = false;
@@ -249,7 +325,6 @@ const Store = {
     if (!useLS) { try { await idbReq('readwrite', st => st.delete(id)); return; } catch (e) { useLS = true; } }
     lsWrite(lsRead().filter(x => x.id !== id));
   },
-  // merge: add records whose id is not present; returns {added, skipped}
   async merge(records){
     const existing = new Set((await this.all()).map(r => r.id));
     let added = 0, skipped = 0;
@@ -263,6 +338,24 @@ const Store = {
   backend(){ return useLS ? 'localStorage' : 'IndexedDB'; }
 };
 
+/* ======================= Record normalisation (v1.x -> v2 view) ======================= */
+// v1.x records: video, age, sex, writer, place, q1..q15. They were video-satisfaction surveys -> treat as 動画あり.
+function normalize(r){
+  if (r && r.schema === 2) return r;
+  const o = Object.assign({}, r);
+  o.schema = 1; o.legacy = true;
+  o.surgery = r.video || '';
+  o.mode = MODE_VIDEO;
+  for (let i = 1; i <= 9; i++) o['sdm' + i] = null;
+  o.sdmTotal = null; o.sdmScore100 = null;
+  o.sat = '';                       // v1 問1 was satisfaction with the video, not the whole explanation
+  o.u1 = r.q3 || ''; o.u2 = r.q4 || ''; o.u3 = r.q5 || ''; o.u4 = r.q6 || ''; o.u5 = r.q10 || '';
+  o.vlen = r.q2 || ''; o.vspeed = r.q7 || ''; o.vvoice = r.q8 || ''; o.vvisual = r.q9 || ''; o.vrec = r.q11 || ''; o.vagain = r.q12 || '';
+  o.f1 = r.q13 || ''; o.f2 = r.q14 || ''; o.f3 = r.q15 || '';
+  return o;
+}
+function isVideoGroup(r){ return r.mode !== MODE_NOVIDEO; }
+
 /* ======================= Helpers ======================= */
 function h(tag, attrs, ...children){
   const el = document.createElement(tag);
@@ -270,7 +363,6 @@ function h(tag, attrs, ...children){
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else if (k === 'html') el.innerHTML = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of children.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
@@ -327,7 +419,7 @@ function downloadBlob(blob, filename){
 const patientEl = document.getElementById('patient');
 const dashEl = document.getElementById('dash');
 let screen = 'intro';   // intro | wizard | thanks
-let step = 0;           // 0..19
+let step = 0;           // index within the current flow
 let answers = {};
 let hintMsg = '';
 let nextBtnEl = null;
@@ -352,14 +444,14 @@ function renderPatient(){
   if (screen === 'intro') stage.append(renderIntro());
   else if (screen === 'wizard') renderWizard(stage);
   else stage.append(renderThanks());
-  patientEl.append(stage, h('div', {class:'footer-ver'}, '動画アンケート ' + APP_VERSION));
+  patientEl.append(stage, h('div', {class:'footer-ver'}, '説明アンケート ' + APP_VERSION));
 }
 
 function renderIntro(){
   return h('div', {class:'intro'},
-    h('h1', null, '手術説明動画についてのアンケート'),
+    h('h1', null, '患者説明後のアンケート'),
     h('p', {class:'hosp'}, '松阪中央総合病院　整形外科'),
-    h('p', {class:'lead'}, '手術の説明動画をご覧いただき、ありがとうございました。', h('br'), '動画をよりわかりやすくするため、ご感想をお聞かせください。'),
+    h('p', {class:'lead'}, '手術の説明をお聞きいただき、ありがとうございました。', h('br'), '今後の説明をよりわかりやすくするため、ご感想をお聞かせください。'),
     h('ul', null,
       h('li', null, 'お名前は書かなくてよいアンケートです'),
       h('li', null, 'お答えの内容が治療に影響することはありません'),
@@ -368,18 +460,23 @@ function renderIntro(){
 }
 
 function renderWizard(stage){
-  const p = PAGES[step];
-  const n = step + 1, total = PAGES.length;
+  const flow = flowPages(answers);
+  if (step >= flow.length) step = flow.length - 1;
+  const p = flow[step];
+  const n = step + 1, total = flow.length;
+  const known = !!answers.mode;   // before 説明方法 is chosen the total depends on the branch
+  const countText = known ? n + ' / ' + total : n + ' ページ目';
   stage.append(h('div', {class:'progress'},
-    h('div', {class:'row'}, h('span', {class:'section'}, p.sec), h('span', {class:'count', id:'stepCount'}, n + ' / ' + total)),
+    h('div', {class:'row'}, h('span', {class:'section'}, p.sec), h('span', {class:'count', id:'stepCount'}, countText)),
     h('div', {class:'bar', role:'progressbar', 'aria-valuemin':'1', 'aria-valuemax':String(total), 'aria-valuenow':String(n)},
-      h('div', {style:'width:' + (n / total * 100).toFixed(1) + '%'}))));
+      h('div', {style:'width:' + (known ? (n / total * 100).toFixed(1) : (n / 29 * 100).toFixed(1)) + '%'}))));
   const area = h('div', {class:'qarea', id:'qarea'});
   const title = pageTitle(p, answers);
-  const titleEl = h('h2', {class:'qtitle', id:'qtitle'});
+  const titleEl = h('h2', {class:'qtitle' + ((p.sdm || p.adaptive) ? ' long' : ''), id:'qtitle'});
   if (p.adaptive && title.includes('（')) { const k = title.indexOf('（'); titleEl.append(title.slice(0, k), h('wbr'), h('span', {style:'white-space:nowrap'}, title.slice(k))); }
   else titleEl.textContent = title;
   area.append(h('div', {class:'qhead'}, titleEl,
+    p.note ? h('p', {class:'qnote'}, p.note) : null,
     p.optional ? h('p', {class:'qnote'}, '（書かなくても次へ進めます）') : null));
   if (p.free) {
     const ta = h('textarea', {class:'free', id:'freeText', placeholder:'こちらにお書きください', 'aria-label': title});
@@ -389,59 +486,88 @@ function renderWizard(stage){
   } else {
     const grid = h('div', {class:'choices ' + p.layout, role:'group', 'aria-label': title});
     p.opts.forEach((o, i) => {
-      const b = h('button', {class:'choice', type:'button', 'data-value': o, 'aria-pressed': answers[p.key] === o ? 'true' : 'false',
+      const label = (p.sdm && o.length > 9) ? [o.slice(0, 7), h('wbr'), o.slice(7)] : [o];
+      const val = p.sdm ? String(i) : o;      // SDM answers stored as 0..5
+      const selected = () => answers[p.key] === val;
+      const b = h('button', {class:'choice', type:'button', 'data-value': o, 'data-score': p.sdm ? String(i) : null, 'aria-pressed': selected() ? 'true' : 'false',
         onclick: () => {
-          answers[p.key] = (p.optional && answers[p.key] === o) ? '' : o;   // optional: tap again to clear
-          if (!answers[p.key]) delete answers[p.key];
+          if (selected()) delete answers[p.key]; else answers[p.key] = val;
           hintMsg = '';
-          grid.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x.dataset.value === answers[p.key] ? 'true' : 'false'));
+          [...grid.children].forEach((x, j) => { const v = p.sdm ? String(j) : p.opts[j]; x.setAttribute('aria-pressed', answers[p.key] === v ? 'true' : 'false'); });
           const hint = document.getElementById('hint'); if (hint) hint.textContent = '';
+          if (p.key === 'mode') updateCounter();
           updateNextLabel();
-        }}, h('span', {class:'mark', 'aria-hidden':'true'}), h('span', null, o));
+        }},
+        h('span', {class:'mark', 'aria-hidden':'true'}),
+        p.sdm ? h('span', {class:'num', 'aria-hidden':'true'}, String(i)) : null,
+        h('span', null, label));
       grid.append(b);
     });
     area.append(grid);
   }
   area.append(h('div', {class:'hint', id:'hint', 'aria-live':'polite'}, hintMsg));
   stage.append(area);
-  const isLast = step === PAGES.length - 1;
+  const isLast = step === flow.length - 1;
   const nextBtn = nextBtnEl = h('button', {class:'btn-next' + (isLast ? ' submit' : ''), id:'nextBtn', onclick: onNext});
   stage.append(h('div', {class:'nav'},
     h('button', {class:'btn-back', id:'backBtn', onclick: () => { hintMsg = ''; if (step === 0) { screen = 'intro'; } else { step--; } renderPatient(); }}, 'もどる'),
     nextBtn));
   updateNextLabel();
 }
+function updateCounter(){
+  const flow = flowPages(answers);
+  const c = document.getElementById('stepCount');
+  if (c) c.textContent = answers.mode ? (step + 1) + ' / ' + flow.length : (step + 1) + ' ページ目';
+  const bar = document.querySelector('.bar > div');
+  if (bar) bar.style.width = (answers.mode ? ((step + 1) / flow.length * 100) : ((step + 1) / 29 * 100)).toFixed(1) + '%';
+}
 function answered(p){
   const v = answers[p.key];
-  return p.free ? !!(v && v.trim()) : !!v;
+  if (p.free) return !!(v && v.trim());
+  return v !== undefined && v !== '';
 }
 function updateNextLabel(){
-  const p = PAGES[step]; const b = nextBtnEl; if (!b) return;
-  const isLast = step === PAGES.length - 1;
+  const flow = flowPages(answers);
+  const p = flow[step]; const b = nextBtnEl; if (!b || !p) return;
+  const isLast = step === flow.length - 1;
   if (isLast) b.textContent = '回答を送信する';
   else if (p.optional && !answered(p)) b.textContent = '書かずに次へ';
   else b.textContent = 'つぎへ';
 }
 async function onNext(){
-  const p = PAGES[step];
+  const flow = flowPages(answers);
+  const p = flow[step];
   if (!p.optional && !answered(p)) {
     hintMsg = 'あてはまるものを選んでから「つぎへ」を押してください';
     const hint = document.getElementById('hint'); if (hint) hint.textContent = hintMsg;
     return;
   }
   hintMsg = '';
-  if (step < PAGES.length - 1) { step++; renderPatient(); window.scrollTo(0, 0); return; }
+  if (step < flow.length - 1) { step++; renderPatient(); window.scrollTo(0, 0); return; }
   await submitSurvey();
+}
+function sdmScores(src){
+  const vals = [];
+  for (let i = 1; i <= 9; i++) { const v = src['sdm' + i]; if (v === undefined || v === null || v === '') return null; vals.push(Number(v)); }
+  return vals;
 }
 async function submitSurvey(){
   const now = new Date();
-  const rec = {id: uuid(), submittedAt: now.toISOString(), appVersion: APP_VERSION};
-  for (const p of PAGES) {
-    let v = answers[p.key] || '';
-    if (p.free) v = v.trim();
+  const video = answers.mode === MODE_VIDEO;
+  const rec = {id: uuid(), submittedAt: now.toISOString(), appVersion: APP_VERSION, schema: 2};
+  for (const p of flowPages(answers)) {
+    let v = answers[p.key];
+    if (v === undefined) v = '';
+    if (p.free) v = String(v).trim();
+    if (p.sdm) v = (v === '' ? null : Number(v));
     rec[p.key] = v;
   }
-  rec.q6Text = q6Text(rec.video);
+  if (!video) for (const p of P_VIDEO) rec[p.key] = '';
+  const s = sdmScores(rec);
+  rec.sdmTotal = s ? s.reduce((a, b) => a + b, 0) : null;
+  rec.sdmScore100 = s ? Math.round((rec.sdmTotal / 45) * 1000) / 10 : null;
+  rec.u4Text = u4Text(rec.surgery);
+  rec.videoFlag = video ? 1 : 0;
   try { await Store.put(rec); }
   catch (e) { toast('保存できませんでした。もう一度お試しください。'); return; }
   answers = {}; step = 0; screen = 'thanks'; renderPatient();
@@ -455,85 +581,107 @@ function renderThanks(){
 }
 
 /* ======================= Staff dashboard ======================= */
-let allRecords = [];
-const filter = {video:'all', from:'', to:''};
+let allRecords = [];   // normalized
+const filter = {mode:'all', surgery:'all', from:'', to:''};
 
 async function showDashboard(){
   document.body.className = 'dash';
   patientEl.hidden = true; dashEl.hidden = false;
-  allRecords = await Store.all();
+  allRecords = (await Store.all()).map(normalize);
   renderDash();
   window.scrollTo(0, 0);
 }
+function inScope(r){   // surgery + date filters (comparison panel uses this, both groups)
+  if (filter.surgery === 'tka' && r.surgery !== TKA) return false;
+  if (filter.surgery === 'tha' && r.surgery !== THA) return false;
+  const d = localDate(new Date(r.submittedAt));
+  if (filter.from && d < filter.from) return false;
+  if (filter.to && d > filter.to) return false;
+  return true;
+}
 function filteredRecords(){
   return allRecords.filter(r => {
-    if (filter.video === 'tka' && r.video !== TKA) return false;
-    if (filter.video === 'tha' && r.video !== THA) return false;
-    const d = localDate(new Date(r.submittedAt));
-    if (filter.from && d < filter.from) return false;
-    if (filter.to && d > filter.to) return false;
+    if (!inScope(r)) return false;
+    if (filter.mode === 'video' && !isVideoGroup(r)) return false;
+    if (filter.mode === 'novideo' && isVideoGroup(r)) return false;
     return true;
   });
 }
 function countBy(recs, key, opts){ return opts.map(o => recs.filter(r => r[key] === o).length); }
 function pct(a, b){ return b ? Math.round(a / b * 1000) / 10 : null; }
 function fmtPct(v){ return v == null ? '－' : v.toFixed(1) + '%'; }
-function scoreOf(key, v){
-  const p = PAGES.find(x => x.key === key);
-  const i = p.opts.indexOf(v);
-  if (i < 0) return null;
-  return p.opts.length - i;   // best = 5 (or 3 for 問2)
-}
-function meanScore(recs, key){
-  const s = recs.map(r => scoreOf(key, r[key])).filter(x => x != null);
-  return s.length ? s.reduce((a,b) => a+b, 0) / s.length : null;
+function fmtNum(v, d){ return v == null || isNaN(v) ? '－' : v.toFixed(d == null ? 1 : d); }
+// 5-point label -> score (best = 5)
+function score5(opts, v){ const i = opts.indexOf(v); return i < 0 ? null : opts.length - i; }
+function nums(recs, fn){ return recs.map(fn).filter(x => x != null && !isNaN(x)); }
+function mean(a){ return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
+function sd(a){ if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); }
+function median(a){ if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const k = Math.floor(s.length / 2); return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; }
+function sdm100(r){ return (r.sdmScore100 == null || r.sdmScore100 === '') ? null : Number(r.sdmScore100); }
+function satRate(recs){ const a = recs.filter(r => r.sat); return {rate: pct(a.filter(r => r.sat === '満足' || r.sat === 'やや満足').length, a.length), n: a.length, k: a.filter(r => r.sat === '満足' || r.sat === 'やや満足').length}; }
+const UND_ITEMS = [
+  ['sat', '説明全体への満足度', SAT5],
+  ['u1', '手術の内容がわかった', SCALE5],
+  ['u2', '入院中の流れや、手術後の経過がわかった', SCALE5],
+  ['u3', 'リハビリの内容がわかった', SCALE5],
+  ['u4', '気をつける動きがわかった', SCALE5],
+  ['u5', '手術への不安が少なくなった', SCALE5],
+];
+
+function segButtons(id, current, items, onPick){
+  return h('div', {class:'seg', id}, items.map(([v, l]) =>
+    h('button', {'data-v':v, 'aria-pressed': current === v ? 'true' : 'false', onclick: () => onPick(v)}, l)));
 }
 
 function renderDash(){
   dashEl.innerHTML = '';
   const recs = filteredRecords();
+  const scope = allRecords.filter(inScope);
   dashEl.append(h('div', {class:'dhead'},
-    h('div', null, h('h1', null, 'スタッフ集計画面'), h('div', {class:'sub'}, '手術説明動画についてのアンケート　／　松阪中央総合病院　整形外科　／　' + APP_VERSION + '　／　保存先：この端末（' + Store.backend() + '）')),
+    h('div', null, h('h1', null, 'スタッフ集計画面'), h('div', {class:'sub'}, '患者説明後のアンケート　／　松阪中央総合病院　整形外科　／　' + APP_VERSION + '　／　保存先：この端末（' + Store.backend() + '）')),
     h('button', {class:'dbtn primary', id:'backToSurvey', onclick: () => { resetSurvey(); }}, '患者さんのアンケート画面にもどる')));
 
   // Filters
-  const seg = h('div', {class:'seg', id:'videoFilter'},
-    [['all','すべて'],['tka','膝（人工膝関節）'],['tha','股関節（人工股関節）']].map(([v, l]) =>
-      h('button', {'data-v':v, 'aria-pressed': filter.video === v ? 'true' : 'false', onclick: () => { filter.video = v; renderDash(); }}, l)));
   const fromI = h('input', {type:'date', id:'fromDate', value: filter.from});
   const toI = h('input', {type:'date', id:'toDate', value: filter.to});
   fromI.addEventListener('change', () => { filter.from = fromI.value; renderDash(); });
   toI.addEventListener('change', () => { filter.to = toI.value; renderDash(); });
   dashEl.append(h('div', {class:'panel'}, h('h2', null, '絞り込み'),
     h('div', {class:'filters'},
-      h('label', null, '動画', seg),
+      h('label', null, '説明方法', segButtons('modeFilter', filter.mode, [['all','すべて'],['video','動画あり'],['novideo','動画なし']], v => { filter.mode = v; renderDash(); })),
+      h('label', null, '手術の種類', segButtons('surgeryFilter', filter.surgery, [['all','すべて'],['tka','膝（人工膝関節）'],['tha','股関節（人工股関節）']], v => { filter.surgery = v; renderDash(); })),
       h('label', null, '開始日', fromI),
       h('label', null, '終了日', toI),
-      h('button', {class:'dbtn small', id:'clearFilter', onclick: () => { filter.video = 'all'; filter.from = ''; filter.to = ''; renderDash(); }}, '絞り込みを解除')),
+      h('button', {class:'dbtn small', id:'clearFilter', onclick: () => { filter.mode = 'all'; filter.surgery = 'all'; filter.from = ''; filter.to = ''; renderDash(); }}, '絞り込みを解除')),
     h('p', {class:'note'}, '表示中：' + recs.length + ' 件 ／ 端末内の全回答：' + allRecords.length + ' 件')));
 
-  // KPIs
+  // KPIs for current view
   const n = recs.length;
-  const sat = recs.filter(r => r.q1 === '満足' || r.q1 === 'やや満足').length;
-  const q1n = recs.filter(r => r.q1).length;
-  const means = [];
-  for (let i = 3; i <= 12; i++) { const m = meanScore(recs, 'q' + i); if (m != null) means.push(m); }
-  const meanAll = means.length ? means.reduce((a,b) => a+b, 0) / means.length : null;
-  const lenOk = recs.filter(r => r.q2 === 'ちょうどよい').length;
-  const lenN = recs.filter(r => r.q2).length;
+  const sr = satRate(recs);
+  const s100 = nums(recs, sdm100);
   dashEl.append(h('div', {class:'kpis'},
     kpi('回答数', String(n), '件', 'kpiN'),
-    kpi('満足率（満足＋やや満足）', fmtPct(pct(sat, q1n)), sat + ' / ' + q1n + ' 件', 'kpiSat'),
-    kpi('問3〜12平均スコア', meanAll == null ? '－' : meanAll.toFixed(2), '5点満点（とてもそう思う＝5）', 'kpiMean'),
-    kpi('長さ「ちょうどよい」率', fmtPct(pct(lenOk, lenN)), lenOk + ' / ' + lenN + ' 件', 'kpiLen')));
+    kpi('SDM-Q-9 100点換算（平均）', fmtNum(mean(s100)), s100.length + ' 件の平均', 'kpiSdm'),
+    kpi('説明全体の満足率（満足＋やや満足）', fmtPct(sr.rate), sr.k + ' / ' + sr.n + ' 件', 'kpiSat'),
+    kpi('動画あり ／ 動画なし', recs.filter(isVideoGroup).length + ' ／ ' + recs.filter(r => !isVideoGroup(r)).length, '件', 'kpiGroups')));
 
-  // Charts
+  // Comparison panel (always both groups; respects surgery/date filters)
+  dashEl.append(comparisonPanel(scope));
+
+  // SDM item chart
+  dashEl.append(h('div', {class:'panel', id:'sdmItemsPanel'}, h('h2', null, 'SDM-Q-9 9項目の項目別スコア（平均、0〜5点）'),
+    h('div', {class:'legend'}, h('span', {class:'lv'}, '動画あり'), h('span', {class:'ln'}, '動画なし')),
+    sdmItemChart(recs.filter(isVideoGroup), recs.filter(r => !isVideoGroup(r))),
+    h('p', {class:'note'}, '0＝全く当てはまらない、5＝よく当てはまる。表示中の絞り込みが適用されます。')));
+
+  // Understanding distributions (filtered view)
   const charts = h('div', {class:'charts'});
-  charts.append(h('div', {class:'panel'}, h('h2', null, '問1　動画の内容の満足度'), vbarChart(PAGES[4].opts, countBy(recs, 'q1', PAGES[4].opts), ['#0f7a6c','#4fae9b','#c9b98f','#e0a05a','#c9604a'])));
-  charts.append(h('div', {class:'panel'}, h('h2', null, '問2　動画の長さ'), vbarChart(PAGES[5].opts, countBy(recs, 'q2', PAGES[5].opts), ['#e0a05a','#0f7a6c','#6f8fc9'])));
-  charts.append(h('div', {class:'panel wide'}, h('h2', null, '問3〜問12　平均スコア（5点満点）'), hbarChart(recs)));
-  charts.append(h('div', {class:'panel wide'}, h('h2', null, '回答者について'), demoChart(recs)));
+  charts.append(h('div', {class:'panel'}, h('h2', null, '説明全体への満足度'), vbarChart(SAT5, countBy(recs, 'sat', SAT5), ['#0f7a6c','#4fae9b','#c9b98f','#e0a05a','#c9604a'])));
+  charts.append(h('div', {class:'panel'}, h('h2', null, '回答者について'), demoChart(recs)));
   dashEl.append(charts);
+
+  // Video evaluation (video group only)
+  dashEl.append(videoPanel(recs.filter(isVideoGroup)));
 
   // Tools
   const fileI = h('input', {type:'file', accept:'.json,application/json', id:'importFile', class:'hidden-file'});
@@ -544,17 +692,16 @@ function renderDash(){
       h('button', {class:'dbtn', id:'jsonBtn', onclick: () => exportJSON()}, 'バックアップ (JSON)　全回答'),
       h('button', {class:'dbtn', id:'importBtn', onclick: () => fileI.click()}, 'バックアップから復元 (JSON)'),
       fileI),
-    h('p', {class:'note'}, 'CSVはExcelでそのまま開けます（UTF-8）。バックアップの復元では、同じ回答は重複して追加されません。データはこの端末の中にだけ保存され、インターネットには送られません。端末の故障やデータ消去に備えて、定期的にバックアップを保存してください。')));
+    h('p', {class:'note'}, 'CSVはExcelでそのまま開けます（UTF-8）。回答の言葉と一緒に、統計解析（EZR・Rなど）用の数字の列も入っています。バックアップの復元では、同じ回答は重複して追加されません。以前のバージョン（v1.0・v1.1）のバックアップも読み込めます。データはこの端末の中にだけ保存され、インターネットには送られません。')));
 
   // Free comments
-  const comPanel = h('div', {class:'panel'}, h('h2', null, 'ご自由にお書きいただいた内容（問13〜問15）'));
-  let any = false;
-  for (const key of ['q13','q14','q15']) {
-    const p = PAGES.find(x => x.key === key);
-    const list = recs.filter(r => r[key] && String(r[key]).trim());
+  const comPanel = h('div', {class:'panel'}, h('h2', null, 'ご自由にお書きいただいた内容'));
+  for (const p of P_FREE) {
+    const list = recs.filter(r => r[p.key] && String(r[p.key]).trim());
     comPanel.append(h('h3', {style:'font-size:17px;margin:12px 0 4px'}, p.q + '（' + list.length + '件）'));
     if (!list.length) comPanel.append(h('div', {class:'note'}, '記載はありません'));
-    list.slice().reverse().forEach(r => { any = true; comPanel.append(h('div', {class:'comment'}, h('div', {class:'meta'}, fmtStamp(r.submittedAt) + '　' + (r.video || '')), String(r[key]))); });
+    list.slice().reverse().forEach(r => comPanel.append(h('div', {class:'comment'},
+      h('div', {class:'meta'}, fmtStamp(r.submittedAt) + '　', modeTag(r), '　' + (r.surgery || '')), String(r[p.key]))));
   }
   dashEl.append(comPanel);
 
@@ -562,27 +709,92 @@ function renderDash(){
   const listPanel = h('div', {class:'panel'}, h('h2', null, '回答一覧（' + recs.length + '件）'));
   if (!recs.length) listPanel.append(h('div', {class:'empty'}, '回答はまだありません'));
   else {
-    const cols = [['submittedAt','回答日時'],['video','動画'],['age','年齢'],['sex','性別'],['writer','記入した方']].concat(QKEYS.map(k => [k, k.replace('q','問')]));
+    const cols = [['submittedAt','回答日時'],['mode','説明方法'],['surgery','手術の種類'],['age','年齢'],['sex','性別'],['writer','記入した方'],['sdmScore100','SDM 100点'],['sat','全体満足度'],
+      ['u1','内容'],['u2','流れ'],['u3','リハ'],['u4','動き'],['u5','不安']];
     const tbl = h('table', {id:'respTable'},
       h('thead', null, h('tr', null, h('th', null, 'No.'), cols.map(c => h('th', null, c[1])), h('th', null, ''))),
       h('tbody', null, recs.slice().reverse().map((r, i) => h('tr', {'data-id': r.id},
         h('td', {class:'num'}, String(recs.length - i)),
-        cols.map(c => h('td', null, c[0] === 'submittedAt' ? fmtStamp(r.submittedAt) : String(r[c[0]] || ''))),
+        cols.map(c => h('td', null, c[0] === 'submittedAt' ? fmtStamp(r.submittedAt)
+          : c[0] === 'mode' ? [modeTag(r), r.legacy ? h('span', {class:'tag legacy', style:'margin-left:4px'}, '旧') : null]
+          : c[0] === 'sdmScore100' ? fmtNum(sdm100(r))
+          : String(r[c[0]] || ''))),
         h('td', null, h('button', {class:'dbtn small danger delBtn', onclick: async () => {
-          const ok = await confirmDialog({title:'この回答を削除しますか？', message: fmtStamp(r.submittedAt) + '　' + (r.video || '') + '　の回答を削除します。元にもどせません。', ok:'削除する', danger:true});
+          const ok = await confirmDialog({title:'この回答を削除しますか？', message: fmtStamp(r.submittedAt) + '　' + (r.surgery || '') + '　の回答を削除します。元にもどせません。', ok:'削除する', danger:true});
           if (!ok) return;
-          await Store.remove(r.id); allRecords = await Store.all(); renderDash(); toast('削除しました');
+          await Store.remove(r.id); allRecords = (await Store.all()).map(normalize); renderDash(); toast('削除しました');
         }}, '削除'))))));
     listPanel.append(h('div', {class:'tablewrap'}, tbl));
   }
   dashEl.append(listPanel);
-  dashEl.append(h('p', {class:'note', style:'text-align:center'}, '動画アンケート ' + APP_VERSION));
+  dashEl.append(h('p', {class:'note', style:'text-align:center'}, '説明アンケート ' + APP_VERSION));
 }
+function modeTag(r){ return isVideoGroup(r) ? h('span', {class:'tag video'}, '動画あり') : h('span', {class:'tag novideo'}, '動画なし'); }
 function kpi(label, value, sub, id){
   return h('div', {class:'kpi', id}, h('div', {class:'k'}, label), h('div', {class:'v'}, value), h('div', {class:'s'}, sub));
 }
 
+function comparisonPanel(scope){
+  const V = scope.filter(isVideoGroup), N = scope.filter(r => !isVideoGroup(r));
+  const panel = h('div', {class:'panel compare', id:'comparePanel'}, h('h2', null, '動画あり vs 動画なし の比較'));
+  const card = (cls, label, recs) => {
+    const s = nums(recs, sdm100), sr = satRate(recs);
+    return h('div', {class:'grpcard ' + cls, id: 'grp_' + cls},
+      h('h3', null, label + '（n=' + recs.length + '）'),
+      h('div', {class:'line'}, h('span', null, 'SDM-Q-9 100点換算　平均 ± SD'), h('b', {class:'sdmMean'}, fmtNum(mean(s)) + ' ± ' + fmtNum(sd(s)))),
+      h('div', {class:'line'}, h('span', null, 'SDM-Q-9 100点換算　中央値'), h('b', {class:'sdmMedian'}, fmtNum(median(s)))),
+      h('div', {class:'line'}, h('span', null, '説明全体の満足率（満足＋やや満足）'), h('b', {class:'satRate'}, fmtPct(sr.rate) + (sr.n ? '（' + sr.k + '/' + sr.n + '）' : ''))));
+  };
+  panel.append(h('div', {class:'cmpcards'}, card('video', '動画あり', V), card('novideo', '動画なし', N)));
+  panel.append(h('div', {class:'legend'}, h('span', {class:'lv'}, '動画あり（n=' + V.length + '）'), h('span', {class:'ln'}, '動画なし（n=' + N.length + '）')));
+  const rows = UND_ITEMS.map(([k, label, opts]) => {
+    const a = nums(V, r => score5(opts, r[k])), b = nums(N, r => score5(opts, r[k]));
+    return {label, a: mean(a), b: mean(b), na: a.length, nb: b.length};
+  });
+  panel.append(groupedBars(rows, 5));
+  const tbl = h('table', {id:'compareTable'},
+    h('thead', null, h('tr', null, h('th', null, '項目'), h('th', {class:'num'}, '動画あり 平均'), h('th', {class:'num'}, '動画なし 平均'), h('th', {class:'num'}, '差（あり−なし）'))),
+    h('tbody', null, rows.map(r => h('tr', null, h('td', null, r.label),
+      h('td', {class:'num'}, fmtNum(r.a, 2) + (r.na ? '（n=' + r.na + '）' : '')),
+      h('td', {class:'num'}, fmtNum(r.b, 2) + (r.nb ? '（n=' + r.nb + '）' : '')),
+      h('td', {class:'num'}, (r.a == null || r.b == null) ? '－' : ((r.a - r.b) > 0 ? '+' : '') + (r.a - r.b).toFixed(2))))));
+  panel.append(h('div', {class:'tablewrap', style:'margin-top:10px'}, tbl));
+  panel.append(h('p', {class:'note'}, '満足度・理解度は5点満点（満足／とてもそう思う＝5）。手術の種類と期間の絞り込みが適用されます（説明方法の絞り込みは適用されず、常に両群を並べて表示します）。以前のバージョン（v1）の回答は「動画あり」として数え、SDM-Q-9と説明全体の満足度は含まれません。'));
+  return panel;
+}
+
 /* ---- SVG charts ---- */
+function groupedBars(rows, maxV){
+  const W = 1040, L = 330, R = 120, T = 8, rowH = 56, H = T + rows.length * rowH + 30;
+  const iw = W - L - R;
+  const svg = svgEl('svg', {class:'chart', id:'compareChart', viewBox:'0 0 ' + W + ' ' + H, role:'img'});
+  for (let v = 0; v <= maxV; v++) {
+    const x = L + (v / maxV) * iw;
+    svg.append(svgEl('line', {x1:x, x2:x, y1:T, y2:T + rows.length * rowH, stroke:'#e1e6e4'}),
+      svgEl('text', {x, y: T + rows.length * rowH + 22, 'text-anchor':'middle', 'font-size':14, fill:'#5c6b67'}, v));
+  }
+  rows.forEach((r, i) => {
+    const y = T + i * rowH;
+    svg.append(svgEl('text', {x: L - 12, y: y + rowH / 2 + 6, 'text-anchor':'end', 'font-size':17, fill:'#243330'}, r.label));
+    [['a', '#0f7a6c', 6], ['b', '#d08a2c', 29]].forEach(([k, col, dy]) => {
+      const m = r[k];
+      svg.append(svgEl('rect', {x: L, y: y + dy, width: iw, height: 20, rx: 4, fill:'#eef3f1'}));
+      if (m != null) svg.append(svgEl('rect', {x: L, y: y + dy, width: (m / maxV) * iw, height: 20, rx: 4, fill: col}));
+      svg.append(svgEl('text', {x: L + (m == null ? 0 : (m / maxV) * iw) + 8, y: y + dy + 15, 'font-size':15, 'font-weight':700, fill:'#243330'}, m == null ? '－' : m.toFixed(2)));
+    });
+  });
+  return svg;
+}
+function sdmItemChart(V, N){
+  const rows = SDM_SHORT.map((label, i) => {
+    const k = 'sdm' + (i + 1);
+    const f = r => (r[k] == null || r[k] === '') ? null : Number(r[k]);
+    return {label, a: mean(nums(V, f)), b: mean(nums(N, f))};
+  });
+  const svg = groupedBars(rows, 5);
+  svg.setAttribute('id', 'sdmItemChart');
+  return svg;
+}
 function vbarChart(labels, counts, colors){
   const W = 520, H = 280, L = 40, R = 10, T = 24, B = 56;
   const max = Math.max(1, ...counts);
@@ -604,40 +816,13 @@ function vbarChart(labels, counts, colors){
   svg.append(svgEl('line', {x1:L, x2:W-R, y1:T+ih, y2:T+ih, stroke:'#9aa39f'}));
   return svg;
 }
-function shortLabel(key, recs){
-  const map = {q3:'問3 手術の内容がわかった', q4:'問4 入院中の流れや、手術後の経過がわかった', q5:'問5 リハビリの内容がわかった',
-    q6:'問6 気をつける動きがわかった', q7:'問7 話す速さはちょうどよかった', q8:'問8 声は聞き取りやすかった', q9:'問9 文字や絵は見やすかった',
-    q10:'問10 手術への不安が少なくなった', q11:'問11 同じ手術を受ける方にすすめたい', q12:'問12 もう一度見たい'};
-  return map[key];
-}
-function hbarChart(recs){
-  const keys = []; for (let i = 3; i <= 12; i++) keys.push('q' + i);
-  const W = 1040, L = 400, R = 110, T = 10, rowH = 38, H = T + keys.length * rowH + 30;
-  const iw = W - L - R;
-  const svg = svgEl('svg', {class:'chart', viewBox:'0 0 ' + W + ' ' + H, role:'img'});
-  for (let v = 0; v <= 5; v++) {
-    const x = L + (v / 5) * iw;
-    svg.append(svgEl('line', {x1:x, x2:x, y1:T, y2:T + keys.length * rowH, stroke:'#e1e6e4'}),
-      svgEl('text', {x, y: T + keys.length * rowH + 22, 'text-anchor':'middle', 'font-size':14, fill:'#5c6b67'}, v));
-  }
-  keys.forEach((k, i) => {
-    const m = meanScore(recs, k), y = T + i * rowH;
-    svg.append(svgEl('text', {x: L - 12, y: y + rowH / 2 + 6, 'text-anchor':'end', 'font-size':17, fill:'#243330'}, shortLabel(k)));
-    svg.append(svgEl('rect', {x: L, y: y + 7, width: iw, height: rowH - 14, rx: 5, fill:'#eef3f1'}));
-    if (m != null) {
-      const col = m >= 4 ? '#0f7a6c' : m >= 3 ? '#c9a24a' : '#c9604a';
-      svg.append(svgEl('rect', {x: L, y: y + 7, width: (m / 5) * iw, height: rowH - 14, rx: 5, fill: col}));
-    }
-    svg.append(svgEl('text', {x: W - R + 12, y: y + rowH / 2 + 6, 'font-size':17, 'font-weight':700, fill:'#243330'}, m == null ? '－' : m.toFixed(2)));
-  });
-  return svg;
-}
 function demoChart(recs){
   const groups = [
-    ['ご覧になった動画', 'video', [TKA, THA]],
-    ['年齢', 'age', PAGES[1].opts],
-    ['性別', 'sex', PAGES[2].opts],
-    ['記入した方', 'writer', PAGES[3].opts],
+    ['説明方法', r => isVideoGroup(r) ? '動画あり' : '動画なし', ['動画あり','動画なし']],
+    ['手術の種類', r => r.surgery, [TKA, THA]],
+    ['年齢', r => r.age, P_BASIC[2].opts],
+    ['性別', r => r.sex, P_BASIC[3].opts],
+    ['記入した方', r => r.writer, P_BASIC[4].opts],
   ];
   const W = 1040, colW = W / groups.length, T = 34, rowH = 34;
   const maxRows = Math.max(...groups.map(g => g[2].length));
@@ -647,8 +832,7 @@ function demoChart(recs){
   groups.forEach((g, gi) => {
     const x0 = gi * colW + 8;
     svg.append(svgEl('text', {x: x0, y: 22, 'font-size':17, 'font-weight':700, fill:'#0a5a50'}, g[0]));
-    const counts = countBy(recs, g[1], g[2]);
-    const tot = counts.reduce((a,b) => a+b, 0);
+    const counts = g[2].map(o => recs.filter(r => g[1](r) === o).length);
     const max = Math.max(1, ...counts);
     g[2].forEach((o, i) => {
       const y = T + i * rowH;
@@ -657,10 +841,24 @@ function demoChart(recs){
       const bw = colW - 16 - 64;
       svg.append(svgEl('rect', {x: x0, y: y + 18, width: bw, height: 10, rx: 4, fill:'#eef3f1'}));
       svg.append(svgEl('rect', {x: x0, y: y + 18, width: (counts[i] / max) * bw, height: 10, rx: 4, fill: palette[gi]}));
-      svg.append(svgEl('text', {x: x0 + bw + 6, y: y + 28, 'font-size':14, 'font-weight':700, fill:'#243330'}, counts[i] + (tot ? '' : '')));
+      svg.append(svgEl('text', {x: x0 + bw + 6, y: y + 28, 'font-size':14, 'font-weight':700, fill:'#243330'}, counts[i]));
     });
   });
   return svg;
+}
+function videoPanel(V){
+  const panel = h('div', {class:'panel', id:'videoPanel'}, h('h2', null, '動画の評価（動画ありの方のみ、n=' + V.length + '）'));
+  const grid = h('div', {class:'charts'});
+  grid.append(h('div', null, h('h3', {style:'font-size:17px;margin:4px 0'}, '動画の長さ'), vbarChart(['長い','ちょうどよい','短い'], countBy(V, 'vlen', ['長い','ちょうどよい','短い']), ['#e0a05a','#0f7a6c','#6f8fc9'])));
+  const items = [['vspeed','動画の話す速さはちょうどよかった'],['vvoice','動画の声は聞き取りやすかった'],['vvisual','動画の文字や絵は見やすかった'],['vrec','同じ手術を受ける方に動画をすすめたい'],['vagain','動画をもう一度見たい']];
+  const tbl = h('table', {id:'videoTable'},
+    h('thead', null, h('tr', null, h('th', null, '項目'), h('th', {class:'num'}, '平均（5点満点）'), h('th', {class:'num'}, '回答数'))),
+    h('tbody', null, items.map(([k, l]) => { const a = nums(V, r => score5(SCALE5, r[k])); return h('tr', null, h('td', null, l), h('td', {class:'num'}, fmtNum(mean(a), 2)), h('td', {class:'num'}, String(a.length))); })));
+  const lenOk = V.filter(r => r.vlen === 'ちょうどよい').length, lenN = V.filter(r => r.vlen).length;
+  grid.append(h('div', null, h('h3', {style:'font-size:17px;margin:4px 0'}, '動画の評価（平均）'), h('div', {class:'tablewrap'}, tbl),
+    h('p', {class:'note'}, '長さ「ちょうどよい」：' + fmtPct(pct(lenOk, lenN)) + '（' + lenOk + ' / ' + lenN + ' 件）')));
+  panel.append(grid);
+  return panel;
 }
 
 /* ---- CSV / JSON ---- */
@@ -669,22 +867,41 @@ function csvCell(v){
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function exportCSV(recs){
-  const header = ['No.','回答ID','回答日時','ご覧になった動画','年齢','性別','記入した方',
-    '問1 満足度','問2 長さ','問3 手術の内容がわかった','問4 入院中の流れや、手術後の経過がわかった','問5 リハビリの内容がわかった',
-    '問6 気をつける動きがわかった','問7 話す速さはちょうどよかった','問8 声は聞き取りやすかった','問9 文字や絵は見やすかった',
-    '問10 手術への不安が少なくなった','問11 同じ手術を受ける方にすすめたい','問12 もう一度見たい',
-    '問13 わかりにくかったところ','問14 もっと知りたいこと','問15 その他、ご意見・ご感想'];
+  const header = ['No.','回答ID','回答日時','バージョン','説明方法','動画ありフラグ（1/0）','手術種類','年齢','性別','記入者'];
+  for (let i = 1; i <= 9; i++) header.push('SDM' + i + '_回答', 'SDM' + i + '（0〜5）');
+  header.push('SDM合計（0〜45）', 'SDM_100点換算', '説明全体の満足度');
+  header.push('全体満足度（1〜5）', '手術の内容がわかった', '手術の内容がわかった（1〜5）', '入院中の流れや、手術後の経過がわかった', '入院中の流れや、手術後の経過がわかった（1〜5）',
+    'リハビリの内容がわかった', 'リハビリの内容がわかった（1〜5）', '気をつける動きがわかった', '気をつける動きがわかった（1〜5）', '手術への不安が少なくなった', '手術への不安が少なくなった（1〜5）');
+  header.push('動画の長さ', '動画の話す速さはちょうどよかった', '動画の話す速さ（1〜5）', '動画の声は聞き取りやすかった', '動画の声（1〜5）', '動画の文字や絵は見やすかった', '動画の見やすさ（1〜5）',
+    '同じ手術を受ける方に動画をすすめたい', '動画をすすめたい（1〜5）', '動画をもう一度見たい', '動画をもう一度見たい（1〜5）');
+  header.push('わかりにくかったところ', 'もっと知りたいこと', 'その他、ご意見・ご感想');
+  const s5 = (opts, v) => { const s = score5(opts, v); return s == null ? '' : s; };
   const rows = [header];
-  recs.forEach((r, i) => rows.push([i + 1, r.id, fmtStamp(r.submittedAt), r.video, r.age, r.sex, r.writer,
-    ...QKEYS.map(k => r[k]), r.q13, r.q14, r.q15]));
+  recs.forEach((r, i) => {
+    const video = isVideoGroup(r);
+    const row = [i + 1, r.id, fmtStamp(r.submittedAt), r.legacy ? 'v1' : (r.appVersion || ''), video ? '動画あり' : '動画なし', video ? 1 : 0, r.surgery, r.age, r.sex, r.writer];
+    for (let k = 1; k <= 9; k++) {
+      const v = r['sdm' + k];
+      const ok = v != null && v !== '';
+      row.push(ok ? SDM6[Number(v)] : '', ok ? Number(v) : '');
+    }
+    row.push(r.sdmTotal == null ? '' : r.sdmTotal, r.sdmScore100 == null ? '' : r.sdmScore100, r.sat || '');
+    row.push(s5(SAT5, r.sat), r.u1 || '', s5(SCALE5, r.u1), r.u2 || '', s5(SCALE5, r.u2), r.u3 || '', s5(SCALE5, r.u3), r.u4 || '', s5(SCALE5, r.u4), r.u5 || '', s5(SCALE5, r.u5));
+    if (video) row.push(r.vlen || '', r.vspeed || '', s5(SCALE5, r.vspeed), r.vvoice || '', s5(SCALE5, r.vvoice), r.vvisual || '', s5(SCALE5, r.vvisual), r.vrec || '', s5(SCALE5, r.vrec), r.vagain || '', s5(SCALE5, r.vagain));
+    else row.push('', '', '', '', '', '', '', '', '', '', '');
+    row.push(r.f1 || '', r.f2 || '', r.f3 || '');
+    rows.push(row);
+  });
   const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}), '動画満足度アンケート_' + stampFile() + '.csv');
+  downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}), '患者説明後アンケート_' + stampFile() + '.csv');
   toast('CSVを書き出しました（' + recs.length + '件）');
 }
 function exportJSON(){
-  const data = {app:'ortho-video-survey', version: APP_VERSION, exportedAt: new Date().toISOString(), count: allRecords.length, responses: allRecords};
-  downloadBlob(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), '動画満足度アンケート_バックアップ_' + stampFile() + '.json');
-  toast('バックアップを書き出しました（' + allRecords.length + '件）');
+  Store.all().then(raw => {
+    const data = {app:'ortho-video-survey', version: APP_VERSION, exportedAt: new Date().toISOString(), count: raw.length, responses: raw};
+    downloadBlob(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), '患者説明後アンケート_バックアップ_' + stampFile() + '.json');
+    toast('バックアップを書き出しました（' + raw.length + '件）');
+  });
 }
 async function importJSON(file){
   try {
@@ -694,10 +911,8 @@ async function importJSON(file){
     if (!list) throw new Error('format');
     const ok = await confirmDialog({title:'バックアップから復元', message:'ファイルの中の回答 ' + list.length + ' 件を、この端末の回答に追加します。同じ回答は重複しません。よろしいですか？', ok:'復元する'});
     if (!ok) return;
-    // older v1.0 backups may contain place / location fields; ignore them cleanly
-    const cleaned = list.map(r => { if (r && typeof r === 'object') { const c = Object.assign({}, r); delete c.place; delete c.location; return c; } return r; });
-    const res = await Store.merge(cleaned);
-    allRecords = await Store.all(); renderDash();
+    const res = await Store.merge(list);
+    allRecords = (await Store.all()).map(normalize); renderDash();
     toast('復元しました：追加 ' + res.added + ' 件、重複などで追加しなかったもの ' + res.skipped + ' 件');
   } catch (e) {
     toast('このファイルは読み込めませんでした。バックアップ (JSON) のファイルを選んでください。');
