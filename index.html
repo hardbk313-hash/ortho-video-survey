@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f7a6c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="動画アンケート">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>手術説明動画についてのアンケート</title>
+<style>
+:root{
+  --bg:#f7f3ea; --card:#ffffff; --ink:#1f2a28; --muted:#5c6b67;
+  --primary:#0f7a6c; --primary-dark:#0a5a50; --primary-soft:#e3f1ee;
+  --accent:#c8892b; --line:#d9d2c3; --sel:#0f7a6c; --danger:#b3402f;
+  --shadow:0 3px 12px rgba(40,50,45,.10);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif;
+  font-size:20px;line-height:1.5;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:4px solid #f0b84a;outline-offset:2px}
+
+/* ---------- Patient screens: fixed layout, no scrolling on choice pages ---------- */
+body.patient{height:100vh;height:100dvh;overflow:hidden}
+#patient{display:flex;flex-direction:column;height:100%;
+  padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.topbar{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.topbar .brand{font-size:17px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stafflink{background:transparent;border:1px solid #cfc7b6;color:#6d756f;border-radius:10px;font-size:15px;padding:6px 12px;min-height:40px}
+.stage{flex:1;display:flex;flex-direction:column;min-height:0;max-width:980px;width:100%;margin:0 auto}
+.footer-ver{text-align:center;font-size:12px;color:#9aa39f;padding-top:2px}
+
+/* Intro */
+.intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(8px,1.8vh,20px);min-height:0}
+.intro h1{font-size:clamp(28px,4.4vw,46px);margin:0;color:var(--primary-dark);letter-spacing:.02em}
+.intro .hosp{font-size:clamp(19px,2.6vw,26px);margin:0;font-weight:600}
+.intro .lead{font-size:clamp(17px,2.3vw,22px);margin:0;color:#33403d}
+.intro ul{list-style:none;margin:0;padding:clamp(10px,1.8vh,18px) clamp(16px,3vw,34px);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);text-align:left;font-size:clamp(18px,2.4vw,24px)}
+.intro li{padding:4px 0 4px 1.6em;position:relative}
+.intro li::before{content:"✓";position:absolute;left:0;color:var(--primary);font-weight:700}
+.btn-start{background:var(--primary);color:#fff;border:none;border-radius:20px;font-size:clamp(24px,3.4vw,34px);font-weight:700;
+  padding:clamp(14px,2.4vh,24px) clamp(36px,7vw,80px);min-height:76px;box-shadow:0 5px 0 var(--primary-dark)}
+.btn-start:active{transform:translateY(3px);box-shadow:0 2px 0 var(--primary-dark)}
+
+/* Wizard */
+.progress{padding:4px 4px 0}
+.progress .row{display:flex;justify-content:space-between;align-items:baseline;font-size:clamp(16px,2.1vw,20px);color:var(--muted);font-weight:600}
+.progress .count{font-size:clamp(18px,2.4vw,24px);color:var(--primary-dark);font-weight:700}
+.bar{height:12px;background:#e6e0d2;border-radius:8px;overflow:hidden;margin-top:4px}
+.bar > div{height:100%;background:linear-gradient(90deg,#2aa18f,var(--primary));border-radius:8px;transition:width .2s}
+.qarea{flex:1;display:flex;flex-direction:column;min-height:0;padding:clamp(6px,1.6vh,18px) 4px 4px}
+.qhead{text-align:center}
+.qnum{display:inline-block;background:var(--primary-soft);color:var(--primary-dark);font-weight:700;border-radius:999px;padding:2px 16px;font-size:clamp(16px,2.1vw,20px);margin-bottom:4px}
+.qtitle{font-size:clamp(24px,3.6vw,38px);font-weight:700;margin:0;line-height:1.35}
+.qnote{font-size:clamp(15px,2vw,19px);color:var(--muted);margin:4px 0 0}
+.choices{flex:1;display:grid;gap:clamp(8px,1.5vh,16px);align-content:center;margin-top:clamp(6px,1.4vh,16px);min-height:0}
+.choices.col1{grid-template-columns:1fr;max-width:760px;width:100%;margin-left:auto;margin-right:auto}
+.choices.col2{grid-template-columns:1fr 1fr}
+.choices.row5{grid-template-columns:repeat(5,1fr);align-content:center}
+.choices.row3{grid-template-columns:repeat(3,1fr)}
+.choice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:clamp(60px,9.5vh,96px);
+  background:var(--card);border:3px solid #c9c1b0;border-radius:18px;font-size:clamp(20px,2.9vw,30px);font-weight:700;color:var(--ink);
+  padding:8px 14px;box-shadow:var(--shadow);text-align:center;line-height:1.3;position:relative}
+.choice .mark{flex:none;width:1.25em;height:1.25em;border:3px solid #9aa39f;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8em;color:#fff}
+.choice[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--sel);color:var(--primary-dark);box-shadow:0 0 0 3px rgba(15,122,108,.25)}
+.choice[aria-pressed="true"] .mark{background:var(--sel);border-color:var(--sel)}
+.choice[aria-pressed="true"] .mark::after{content:"✓";font-weight:700}
+.choices.row5 .choice{flex-direction:column;gap:8px;min-height:clamp(110px,24vh,220px);font-size:clamp(18px,2.5vw,27px);padding:10px 6px}
+.choices.row5 .choice .mark{font-size:1em}
+.choices.row3 .choice{min-height:clamp(90px,20vh,200px);font-size:clamp(22px,3.2vw,34px)}
+.hint{min-height:1.5em;text-align:center;color:var(--danger);font-weight:700;font-size:clamp(16px,2.1vw,20px)}
+.freewrap{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:clamp(6px,1.4vh,16px)}
+textarea.free{flex:1;width:100%;resize:none;font-family:inherit;font-size:clamp(20px,2.6vw,26px);line-height:1.5;padding:14px 16px;border:3px solid #c9c1b0;border-radius:16px;background:#fff;color:var(--ink);min-height:80px}
+.nav{display:flex;justify-content:space-between;gap:16px;padding:6px 4px 2px}
+.nav button{min-height:68px;border-radius:16px;font-size:clamp(22px,3vw,28px);font-weight:700;padding:8px 20px;flex:1;max-width:420px}
+.btn-back{background:#fff;border:3px solid #a9a08e;color:#3d4744}
+.btn-next{background:var(--primary);border:3px solid var(--primary);color:#fff;box-shadow:0 4px 0 var(--primary-dark)}
+.btn-next:active{transform:translateY(2px);box-shadow:0 2px 0 var(--primary-dark)}
+.btn-next.submit{background:#b8651b;border-color:#b8651b;box-shadow:0 4px 0 #8a4a12}
+
+/* Thanks */
+.thanks{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(14px,3vh,34px)}
+.thanks .ok{width:clamp(70px,12vh,110px);height:clamp(70px,12vh,110px);border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(40px,7vh,64px)}
+.thanks h2{font-size:clamp(26px,4vw,42px);margin:0;color:var(--primary-dark)}
+.thanks p{font-size:clamp(20px,2.8vw,30px);margin:0;font-weight:600}
+
+/* Landscape tablets: put 5-scale in a row is fine; portrait too. Phones: stack */
+@media (max-width:600px){
+  .choices.row5{grid-template-columns:1fr}
+  .choices.row5 .choice{flex-direction:row;min-height:56px;justify-content:flex-start;padding:6px 16px}
+  .choices.row3{grid-template-columns:1fr}
+  .choices.row3 .choice{min-height:60px}
+  .choices.col2{grid-template-columns:1fr}
+  body.patient{overflow:auto;height:auto;min-height:100vh}
+  #patient{min-height:100vh;height:auto}
+}
+
+/* ---------- Dialogs ---------- */
+.overlay{position:fixed;inset:0;background:rgba(20,30,28,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dialog{background:#fff;border-radius:18px;max-width:560px;width:100%;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.dialog h3{margin:0 0 10px;font-size:24px}
+.dialog p{margin:0 0 18px;font-size:19px}
+.dialog .btns{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.dialog button{min-height:56px;min-width:130px;border-radius:12px;font-size:20px;font-weight:700;padding:8px 18px;border:2px solid #a9a08e;background:#fff;color:#333}
+.dialog button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.dialog button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#243330;color:#fff;padding:12px 20px;border-radius:12px;font-size:18px;z-index:60;box-shadow:var(--shadow);max-width:92vw}
+.toast button{margin-left:12px;background:#fff;color:#243330;border:none;border-radius:8px;padding:6px 12px;font-weight:700}
+
+/* ---------- Dashboard ---------- */
+body.dash{overflow:auto;background:#f3f5f4}
+#dash{max-width:1200px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 40px calc(14px + env(safe-area-inset-left));font-size:17px}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dhead h1{font-size:26px;margin:4px 0;color:var(--primary-dark)}
+.dhead .sub{color:var(--muted);font-size:15px}
+.dbtn{min-height:48px;border-radius:12px;border:2px solid var(--primary);background:#fff;color:var(--primary-dark);font-size:17px;font-weight:700;padding:6px 16px}
+.dbtn.primary{background:var(--primary);color:#fff}
+.dbtn.danger{border-color:var(--danger);color:var(--danger)}
+.dbtn.small{min-height:40px;font-size:15px;padding:4px 12px}
+.panel{background:#fff;border:1px solid #d6dedb;border-radius:14px;padding:14px 16px;margin-top:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.panel h2{font-size:20px;margin:0 0 10px;color:#243330}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.filters label{display:flex;flex-direction:column;font-size:15px;color:var(--muted);font-weight:600;gap:4px}
+.filters select,.filters input{min-height:46px;font-size:17px;border:2px solid #c3ccc9;border-radius:10px;padding:4px 10px;background:#fff;font-family:inherit}
+.seg{display:flex;gap:0}
+.seg button{min-height:46px;border:2px solid var(--primary);background:#fff;color:var(--primary-dark);font-size:16px;font-weight:700;padding:4px 14px;margin-left:-2px}
+.seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.seg button:last-child{border-radius:0 10px 10px 0}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.kpi{background:#fff;border:1px solid #d6dedb;border-radius:14px;padding:12px 14px;text-align:center}
+.kpi .k{font-size:15px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:34px;font-weight:800;color:var(--primary-dark);line-height:1.2}
+.kpi .s{font-size:13px;color:#7a8581}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.charts .wide{grid-column:1 / -1}
+svg.chart{width:100%;height:auto;display:block;font-family:inherit}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid #e1e6e4;padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#eef3f1;font-weight:700;white-space:nowrap}
+td.num{text-align:right;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.comment{border-left:4px solid var(--primary);background:#f6faf9;padding:6px 10px;margin:6px 0;border-radius:0 8px 8px 0;white-space:pre-wrap}
+.comment .meta{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.hidden-file{display:none}
+@media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="patient">
+<div id="patient"></div>
+<div id="dash" hidden></div>
+<div id="modal"></div>
+
+<script>
+'use strict';
+const APP_VERSION = 'v1.0';
+const DB_NAME = 'ortho-video-survey', STORE = 'responses', LS_KEY = 'ortho-video-survey-responses';
+
+/* ======================= Survey definition (wording = paper questionnaire) ======================= */
+const TKA = '膝の手術（人工膝関節）', THA = '股関節の手術（人工股関節）';
+const SCALE5 = ['とてもそう思う','そう思う','どちらともいえない','あまりそう思わない','まったくそう思わない'];
+const SEC1 = '1．あなたについて', SEC2 = '2．動画についてお聞きします', SEC3 = '3．ご自由にお書きください';
+const PAGES = [
+  {key:'video',  sec:SEC1, q:'ご覧になった動画', opts:[TKA, THA], layout:'col1'},
+  {key:'age',    sec:SEC1, q:'年齢', opts:['59歳以下','60代','70代','80歳以上'], layout:'col2'},
+  {key:'sex',    sec:SEC1, q:'性別', opts:['男性','女性'], layout:'col2'},
+  {key:'writer', sec:SEC1, q:'記入した方', opts:['ご本人','ご家族','ご本人とご家族で一緒に'], layout:'col1'},
+  {key:'place',  sec:SEC1, q:'見た場所（任意）', opts:['病院で','自宅で'], layout:'col2', optional:true},
+  {key:'q1', sec:SEC2, q:'問1　動画の内容に満足しましたか。', opts:['満足','やや満足','ふつう','やや不満','不満'], layout:'row5'},
+  {key:'q2', sec:SEC2, q:'問2　動画の長さはいかがでしたか。', opts:['長い','ちょうどよい','短い'], layout:'row3'},
+  {key:'q3', sec:SEC2, q:'問3　手術の内容がわかった', opts:SCALE5, layout:'row5'},
+  {key:'q4', sec:SEC2, q:'問4　入院中の流れや、手術後の経過がわかった', opts:SCALE5, layout:'row5'},
+  {key:'q5', sec:SEC2, q:'問5　リハビリの内容がわかった', opts:SCALE5, layout:'row5'},
+  {key:'q6', sec:SEC2, q:'問6', opts:SCALE5, layout:'row5', adaptive:true},
+  {key:'q7', sec:SEC2, q:'問7　話す速さはちょうどよかった', opts:SCALE5, layout:'row5'},
+  {key:'q8', sec:SEC2, q:'問8　声は聞き取りやすかった', opts:SCALE5, layout:'row5'},
+  {key:'q9', sec:SEC2, q:'問9　文字や絵は見やすかった', opts:SCALE5, layout:'row5'},
+  {key:'q10', sec:SEC2, q:'問10　手術への不安が少なくなった', opts:SCALE5, layout:'row5'},
+  {key:'q11', sec:SEC2, q:'問11　同じ手術を受ける方にすすめたい', opts:SCALE5, layout:'row5'},
+  {key:'q12', sec:SEC2, q:'問12　もう一度見たい', opts:SCALE5, layout:'row5'},
+  {key:'q13', sec:SEC3, q:'問13　わかりにくかったところ', free:true, optional:true},
+  {key:'q14', sec:SEC3, q:'問14　もっと知りたいこと', free:true, optional:true},
+  {key:'q15', sec:SEC3, q:'問15　その他、ご意見・ご感想', free:true, optional:true},
+];
+const QKEYS = ['q1','q2','q3','q4','q5','q6','q7','q8','q9','q10','q11','q12'];
+function q6Text(video){
+  if (video === TKA) return '問6　気をつける動きがわかった（膝に負担のかかる動きなど）';
+  if (video === THA) return '問6　気をつける動きがわかった（脱臼予防など）';
+  return '問6　気をつける動きがわかった';
+}
+function pageTitle(p, ans){ return p.adaptive ? q6Text(ans.video) : p.q; }
+
+/* ======================= Storage: IndexedDB with localStorage fallback ======================= */
+let dbPromise = null, useLS = false;
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in window) || !window.indexedDB) { reject(new Error('no idb')); return; }
+    let req;
+    try { req = indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, {keyPath:'id'}); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('blocked'));
+  }).catch(e => { useLS = true; return null; });
+  return dbPromise;
+}
+function lsRead(){ try { const v = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function lsWrite(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+function idbReq(mode, fn){
+  return openDB().then(db => {
+    if (!db) return undefined;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode); const st = tx.objectStore(STORE);
+      const r = fn(st); let out;
+      if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => resolve(out);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+}
+const Store = {
+  async all(){
+    await openDB();
+    if (useLS) return lsRead();
+    try { const r = await idbReq('readonly', st => st.getAll()); return (r || []).sort((a,b) => String(a.submittedAt).localeCompare(String(b.submittedAt))); }
+    catch (e) { useLS = true; return lsRead(); }
+  },
+  async put(rec){
+    await openDB();
+    if (!useLS) { try { await idbReq('readwrite', st => st.put(rec)); return; } catch (e) { useLS = true; } }
+    const arr = lsRead().filter(x => x.id !== rec.id); arr.push(rec); lsWrite(arr);
+  },
+  async remove(id){
+    await openDB();
+    if (!useLS) { try { await idbReq('readwrite', st => st.delete(id)); return; } catch (e) { useLS = true; } }
+    lsWrite(lsRead().filter(x => x.id !== id));
+  },
+  // merge: add records whose id is not present; returns {added, skipped}
+  async merge(records){
+    const existing = new Set((await this.all()).map(r => r.id));
+    let added = 0, skipped = 0;
+    for (const r of records) {
+      if (!r || typeof r.id !== 'string' || !r.id) { skipped++; continue; }
+      if (existing.has(r.id)) { skipped++; continue; }
+      await this.put(r); existing.add(r.id); added++;
+    }
+    return {added, skipped};
+  },
+  backend(){ return useLS ? 'localStorage' : 'IndexedDB'; }
+};
+
+/* ======================= Helpers ======================= */
+function h(tag, attrs, ...children){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+function svgEl(tag, attrs, ...children){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+  for (const c of children.flat()) { if (c == null) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+function uuid(){
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function pad(n){ return String(n).padStart(2, '0'); }
+function localDate(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function localDateTime(d){ return localDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtStamp(iso){ const d = new Date(iso); return isNaN(d) ? String(iso || '') : localDateTime(d); }
+function stampFile(){ const d = new Date(); return localDate(d).replace(/-/g,'') + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
+
+let toastTimer = null;
+function toast(msg, action){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', {class:'toast', role:'status'}, msg, action ? h('button', {onclick: action.fn}, action.label) : null);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  if (!action) toastTimer = setTimeout(() => t.remove(), 3500);
+}
+function confirmDialog(opts){
+  return new Promise(resolve => {
+    const modal = document.getElementById('modal');
+    const close = v => { modal.innerHTML = ''; resolve(v); };
+    const dlg = h('div', {class:'dialog', role:'dialog', 'aria-modal':'true'},
+      h('h3', null, opts.title),
+      opts.message ? h('p', null, opts.message) : null,
+      h('div', {class:'btns'},
+        h('button', {id:'dlgCancel', onclick: () => close(false)}, opts.cancel || 'キャンセル'),
+        h('button', {id:'dlgOk', class: opts.danger ? 'danger' : 'primary', onclick: () => close(true)}, opts.ok || 'OK')));
+    modal.innerHTML = '';
+    modal.append(h('div', {class:'overlay'}, dlg));
+    setTimeout(() => { const b = document.getElementById('dlgCancel'); if (b) b.focus(); }, 0);
+  });
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = h('a', {href: url, download: filename});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ======================= Patient survey ======================= */
+const patientEl = document.getElementById('patient');
+const dashEl = document.getElementById('dash');
+let screen = 'intro';   // intro | wizard | thanks
+let step = 0;           // 0..19
+let answers = {};
+let hintMsg = '';
+let nextBtnEl = null;
+
+function resetSurvey(){ answers = {}; step = 0; hintMsg = ''; screen = 'intro'; renderPatient(); }
+
+function topbar(){
+  return h('div', {class:'topbar'},
+    h('div', {class:'brand'}, '松阪中央総合病院　整形外科'),
+    h('button', {class:'stafflink', id:'staffBtn', onclick: async () => {
+      const ok = await confirmDialog({title:'スタッフ集計画面', message:'ここからは病院スタッフ用の集計画面です。開きますか？', ok:'開く'});
+      if (ok) showDashboard();
+    }}, 'スタッフ集計画面'));
+}
+
+function renderPatient(){
+  document.body.className = 'patient';
+  dashEl.hidden = true; patientEl.hidden = false;
+  patientEl.innerHTML = '';
+  patientEl.append(topbar());
+  const stage = h('div', {class:'stage'});
+  if (screen === 'intro') stage.append(renderIntro());
+  else if (screen === 'wizard') renderWizard(stage);
+  else stage.append(renderThanks());
+  patientEl.append(stage, h('div', {class:'footer-ver'}, '動画アンケート ' + APP_VERSION));
+}
+
+function renderIntro(){
+  return h('div', {class:'intro'},
+    h('h1', null, '手術説明動画についてのアンケート'),
+    h('p', {class:'hosp'}, '松阪中央総合病院　整形外科'),
+    h('p', {class:'lead'}, '手術の説明動画をご覧いただき、ありがとうございました。', h('br'), '動画をよりわかりやすくするため、ご感想をお聞かせください。'),
+    h('ul', null,
+      h('li', null, 'お名前は書かなくてよいアンケートです'),
+      h('li', null, 'お答えの内容が治療に影響することはありません'),
+      h('li', null, '数分で終わります')),
+    h('button', {class:'btn-start', id:'startBtn', onclick: () => { answers = {}; step = 0; screen = 'wizard'; renderPatient(); }}, 'アンケートをはじめる'));
+}
+
+function renderWizard(stage){
+  const p = PAGES[step];
+  const n = step + 1, total = PAGES.length;
+  stage.append(h('div', {class:'progress'},
+    h('div', {class:'row'}, h('span', {class:'section'}, p.sec), h('span', {class:'count', id:'stepCount'}, n + ' / ' + total)),
+    h('div', {class:'bar', role:'progressbar', 'aria-valuemin':'1', 'aria-valuemax':String(total), 'aria-valuenow':String(n)},
+      h('div', {style:'width:' + (n / total * 100).toFixed(1) + '%'}))));
+  const area = h('div', {class:'qarea', id:'qarea'});
+  const title = pageTitle(p, answers);
+  const titleEl = h('h2', {class:'qtitle', id:'qtitle'});
+  if (p.adaptive && title.includes('（')) { const k = title.indexOf('（'); titleEl.append(title.slice(0, k), h('wbr'), h('span', {style:'white-space:nowrap'}, title.slice(k))); }
+  else titleEl.textContent = title;
+  area.append(h('div', {class:'qhead'}, titleEl,
+    p.optional ? h('p', {class:'qnote'}, '（書かなくても次へ進めます）') : null));
+  if (p.free) {
+    const ta = h('textarea', {class:'free', id:'freeText', placeholder:'こちらにお書きください', 'aria-label': title});
+    ta.value = answers[p.key] || '';
+    ta.addEventListener('input', () => { answers[p.key] = ta.value; updateNextLabel(); });
+    area.append(h('div', {class:'freewrap'}, ta));
+  } else {
+    const grid = h('div', {class:'choices ' + p.layout, role:'group', 'aria-label': title});
+    p.opts.forEach((o, i) => {
+      const b = h('button', {class:'choice', type:'button', 'data-value': o, 'aria-pressed': answers[p.key] === o ? 'true' : 'false',
+        onclick: () => {
+          answers[p.key] = (p.optional && answers[p.key] === o) ? '' : o;   // optional: tap again to clear
+          if (!answers[p.key]) delete answers[p.key];
+          hintMsg = '';
+          grid.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x.dataset.value === answers[p.key] ? 'true' : 'false'));
+          const hint = document.getElementById('hint'); if (hint) hint.textContent = '';
+          updateNextLabel();
+        }}, h('span', {class:'mark', 'aria-hidden':'true'}), h('span', null, o));
+      grid.append(b);
+    });
+    area.append(grid);
+  }
+  area.append(h('div', {class:'hint', id:'hint', 'aria-live':'polite'}, hintMsg));
+  stage.append(area);
+  const isLast = step === PAGES.length - 1;
+  const nextBtn = nextBtnEl = h('button', {class:'btn-next' + (isLast ? ' submit' : ''), id:'nextBtn', onclick: onNext});
+  stage.append(h('div', {class:'nav'},
+    h('button', {class:'btn-back', id:'backBtn', onclick: () => { hintMsg = ''; if (step === 0) { screen = 'intro'; } else { step--; } renderPatient(); }}, 'もどる'),
+    nextBtn));
+  updateNextLabel();
+}
+function answered(p){
+  const v = answers[p.key];
+  return p.free ? !!(v && v.trim()) : !!v;
+}
+function updateNextLabel(){
+  const p = PAGES[step]; const b = nextBtnEl; if (!b) return;
+  const isLast = step === PAGES.length - 1;
+  if (isLast) b.textContent = '回答を送信する';
+  else if (p.optional && !answered(p)) b.textContent = '書かずに次へ';
+  else b.textContent = 'つぎへ';
+}
+async function onNext(){
+  const p = PAGES[step];
+  if (!p.optional && !answered(p)) {
+    hintMsg = 'あてはまるものを選んでから「つぎへ」を押してください';
+    const hint = document.getElementById('hint'); if (hint) hint.textContent = hintMsg;
+    return;
+  }
+  hintMsg = '';
+  if (step < PAGES.length - 1) { step++; renderPatient(); window.scrollTo(0, 0); return; }
+  await submitSurvey();
+}
+async function submitSurvey(){
+  const now = new Date();
+  const rec = {id: uuid(), submittedAt: now.toISOString(), appVersion: APP_VERSION};
+  for (const p of PAGES) {
+    let v = answers[p.key] || '';
+    if (p.free) v = v.trim();
+    rec[p.key] = v;
+  }
+  rec.q6Text = q6Text(rec.video);
+  try { await Store.put(rec); }
+  catch (e) { toast('保存できませんでした。もう一度お試しください。'); return; }
+  answers = {}; step = 0; screen = 'thanks'; renderPatient();
+}
+function renderThanks(){
+  return h('div', {class:'thanks'},
+    h('div', {class:'ok', 'aria-hidden':'true'}, '✓'),
+    h('h2', null, 'ご協力ありがとうございました。'),
+    h('p', null, 'タブレットを病棟スタッフにお渡しください。'),
+    h('button', {class:'btn-start', id:'nextPatientBtn', onclick: resetSurvey}, '次の患者さんのアンケートを始める'));
+}
+
+/* ======================= Staff dashboard ======================= */
+let allRecords = [];
+const filter = {video:'all', from:'', to:''};
+
+async function showDashboard(){
+  document.body.className = 'dash';
+  patientEl.hidden = true; dashEl.hidden = false;
+  allRecords = await Store.all();
+  renderDash();
+  window.scrollTo(0, 0);
+}
+function filteredRecords(){
+  return allRecords.filter(r => {
+    if (filter.video === 'tka' && r.video !== TKA) return false;
+    if (filter.video === 'tha' && r.video !== THA) return false;
+    const d = localDate(new Date(r.submittedAt));
+    if (filter.from && d < filter.from) return false;
+    if (filter.to && d > filter.to) return false;
+    return true;
+  });
+}
+function countBy(recs, key, opts){ return opts.map(o => recs.filter(r => r[key] === o).length); }
+function pct(a, b){ return b ? Math.round(a / b * 1000) / 10 : null; }
+function fmtPct(v){ return v == null ? '－' : v.toFixed(1) + '%'; }
+function scoreOf(key, v){
+  const p = PAGES.find(x => x.key === key);
+  const i = p.opts.indexOf(v);
+  if (i < 0) return null;
+  return p.opts.length - i;   // best = 5 (or 3 for 問2)
+}
+function meanScore(recs, key){
+  const s = recs.map(r => scoreOf(key, r[key])).filter(x => x != null);
+  return s.length ? s.reduce((a,b) => a+b, 0) / s.length : null;
+}
+
+function renderDash(){
+  dashEl.innerHTML = '';
+  const recs = filteredRecords();
+  dashEl.append(h('div', {class:'dhead'},
+    h('div', null, h('h1', null, 'スタッフ集計画面'), h('div', {class:'sub'}, '手術説明動画についてのアンケート　／　松阪中央総合病院　整形外科　／　' + APP_VERSION + '　／　保存先：この端末（' + Store.backend() + '）')),
+    h('button', {class:'dbtn primary', id:'backToSurvey', onclick: () => { resetSurvey(); }}, '患者さんのアンケート画面にもどる')));
+
+  // Filters
+  const seg = h('div', {class:'seg', id:'videoFilter'},
+    [['all','すべて'],['tka','膝（人工膝関節）'],['tha','股関節（人工股関節）']].map(([v, l]) =>
+      h('button', {'data-v':v, 'aria-pressed': filter.video === v ? 'true' : 'false', onclick: () => { filter.video = v; renderDash(); }}, l)));
+  const fromI = h('input', {type:'date', id:'fromDate', value: filter.from});
+  const toI = h('input', {type:'date', id:'toDate', value: filter.to});
+  fromI.addEventListener('change', () => { filter.from = fromI.value; renderDash(); });
+  toI.addEventListener('change', () => { filter.to = toI.value; renderDash(); });
+  dashEl.append(h('div', {class:'panel'}, h('h2', null, '絞り込み'),
+    h('div', {class:'filters'},
+      h('label', null, '動画', seg),
+      h('label', null, '開始日', fromI),
+      h('label', null, '終了日', toI),
+      h('button', {class:'dbtn small', id:'clearFilter', onclick: () => { filter.video = 'all'; filter.from = ''; filter.to = ''; renderDash(); }}, '絞り込みを解除')),
+    h('p', {class:'note'}, '表示中：' + recs.length + ' 件 ／ 端末内の全回答：' + allRecords.length + ' 件')));
+
+  // KPIs
+  const n = recs.length;
+  const sat = recs.filter(r => r.q1 === '満足' || r.q1 === 'やや満足').length;
+  const q1n = recs.filter(r => r.q1).length;
+  const means = [];
+  for (let i = 3; i <= 12; i++) { const m = meanScore(recs, 'q' + i); if (m != null) means.push(m); }
+  const meanAll = means.length ? means.reduce((a,b) => a+b, 0) / means.length : null;
+  const lenOk = recs.filter(r => r.q2 === 'ちょうどよい').length;
+  const lenN = recs.filter(r => r.q2).length;
+  dashEl.append(h('div', {class:'kpis'},
+    kpi('回答数', String(n), '件', 'kpiN'),
+    kpi('満足率（満足＋やや満足）', fmtPct(pct(sat, q1n)), sat + ' / ' + q1n + ' 件', 'kpiSat'),
+    kpi('問3〜12平均スコア', meanAll == null ? '－' : meanAll.toFixed(2), '5点満点（とてもそう思う＝5）', 'kpiMean'),
+    kpi('長さ「ちょうどよい」率', fmtPct(pct(lenOk, lenN)), lenOk + ' / ' + lenN + ' 件', 'kpiLen')));
+
+  // Charts
+  const charts = h('div', {class:'charts'});
+  charts.append(h('div', {class:'panel'}, h('h2', null, '問1　動画の内容の満足度'), vbarChart(PAGES[5].opts, countBy(recs, 'q1', PAGES[5].opts), ['#0f7a6c','#4fae9b','#c9b98f','#e0a05a','#c9604a'])));
+  charts.append(h('div', {class:'panel'}, h('h2', null, '問2　動画の長さ'), vbarChart(PAGES[6].opts, countBy(recs, 'q2', PAGES[6].opts), ['#e0a05a','#0f7a6c','#6f8fc9'])));
+  charts.append(h('div', {class:'panel wide'}, h('h2', null, '問3〜問12　平均スコア（5点満点）'), hbarChart(recs)));
+  charts.append(h('div', {class:'panel wide'}, h('h2', null, '回答者について'), demoChart(recs)));
+  dashEl.append(charts);
+
+  // Tools
+  const fileI = h('input', {type:'file', accept:'.json,application/json', id:'importFile', class:'hidden-file'});
+  fileI.addEventListener('change', () => { if (fileI.files && fileI.files[0]) importJSON(fileI.files[0]); fileI.value = ''; });
+  dashEl.append(h('div', {class:'panel'}, h('h2', null, '書き出し・バックアップ'),
+    h('div', {class:'tools'},
+      h('button', {class:'dbtn primary', id:'csvBtn', onclick: () => exportCSV(filteredRecords())}, 'CSVで書き出す（表示中の回答）'),
+      h('button', {class:'dbtn', id:'jsonBtn', onclick: () => exportJSON()}, 'バックアップ (JSON)　全回答'),
+      h('button', {class:'dbtn', id:'importBtn', onclick: () => fileI.click()}, 'バックアップから復元 (JSON)'),
+      fileI),
+    h('p', {class:'note'}, 'CSVはExcelでそのまま開けます（UTF-8）。バックアップの復元では、同じ回答は重複して追加されません。データはこの端末の中にだけ保存され、インターネットには送られません。端末の故障やデータ消去に備えて、定期的にバックアップを保存してください。')));
+
+  // Free comments
+  const comPanel = h('div', {class:'panel'}, h('h2', null, 'ご自由にお書きいただいた内容（問13〜問15）'));
+  let any = false;
+  for (const key of ['q13','q14','q15']) {
+    const p = PAGES.find(x => x.key === key);
+    const list = recs.filter(r => r[key] && String(r[key]).trim());
+    comPanel.append(h('h3', {style:'font-size:17px;margin:12px 0 4px'}, p.q + '（' + list.length + '件）'));
+    if (!list.length) comPanel.append(h('div', {class:'note'}, '記載はありません'));
+    list.slice().reverse().forEach(r => { any = true; comPanel.append(h('div', {class:'comment'}, h('div', {class:'meta'}, fmtStamp(r.submittedAt) + '　' + (r.video || '')), String(r[key]))); });
+  }
+  dashEl.append(comPanel);
+
+  // Individual list
+  const listPanel = h('div', {class:'panel'}, h('h2', null, '回答一覧（' + recs.length + '件）'));
+  if (!recs.length) listPanel.append(h('div', {class:'empty'}, '回答はまだありません'));
+  else {
+    const cols = [['submittedAt','回答日時'],['video','動画'],['age','年齢'],['sex','性別'],['writer','記入した方'],['place','見た場所']].concat(QKEYS.map(k => [k, k.replace('q','問')]));
+    const tbl = h('table', {id:'respTable'},
+      h('thead', null, h('tr', null, h('th', null, 'No.'), cols.map(c => h('th', null, c[1])), h('th', null, ''))),
+      h('tbody', null, recs.slice().reverse().map((r, i) => h('tr', {'data-id': r.id},
+        h('td', {class:'num'}, String(recs.length - i)),
+        cols.map(c => h('td', null, c[0] === 'submittedAt' ? fmtStamp(r.submittedAt) : String(r[c[0]] || ''))),
+        h('td', null, h('button', {class:'dbtn small danger delBtn', onclick: async () => {
+          const ok = await confirmDialog({title:'この回答を削除しますか？', message: fmtStamp(r.submittedAt) + '　' + (r.video || '') + '　の回答を削除します。元にもどせません。', ok:'削除する', danger:true});
+          if (!ok) return;
+          await Store.remove(r.id); allRecords = await Store.all(); renderDash(); toast('削除しました');
+        }}, '削除'))))));
+    listPanel.append(h('div', {class:'tablewrap'}, tbl));
+  }
+  dashEl.append(listPanel);
+  dashEl.append(h('p', {class:'note', style:'text-align:center'}, '動画アンケート ' + APP_VERSION));
+}
+function kpi(label, value, sub, id){
+  return h('div', {class:'kpi', id}, h('div', {class:'k'}, label), h('div', {class:'v'}, value), h('div', {class:'s'}, sub));
+}
+
+/* ---- SVG charts ---- */
+function vbarChart(labels, counts, colors){
+  const W = 520, H = 280, L = 40, R = 10, T = 24, B = 56;
+  const max = Math.max(1, ...counts);
+  const total = counts.reduce((a,b) => a+b, 0);
+  const svg = svgEl('svg', {class:'chart', viewBox:'0 0 ' + W + ' ' + H, role:'img'});
+  const iw = (W - L - R) / labels.length, ih = H - T - B;
+  const stepY = max <= 5 ? 1 : Math.ceil(max / 5);
+  for (let v = 0; v <= max; v += stepY) {
+    const y = T + ih - (v / max) * ih;
+    svg.append(svgEl('line', {x1:L, x2:W-R, y1:y, y2:y, stroke:'#e1e6e4'}), svgEl('text', {x:L-6, y:y+5, 'text-anchor':'end', 'font-size':13, fill:'#5c6b67'}, v));
+  }
+  labels.forEach((l, i) => {
+    const c = counts[i];
+    const bh = (c / max) * ih, x = L + i * iw + iw * 0.18, y = T + ih - bh;
+    svg.append(svgEl('rect', {x, y, width: iw * 0.64, height: bh, rx: 4, fill: colors[i % colors.length]}));
+    svg.append(svgEl('text', {x: x + iw * 0.32, y: y - 6, 'text-anchor':'middle', 'font-size':15, 'font-weight':700, fill:'#243330'}, c + (total ? '（' + Math.round(c / total * 100) + '%）' : '')));
+    svg.append(svgEl('text', {x: x + iw * 0.32, y: H - B + 24, 'text-anchor':'middle', 'font-size':15, fill:'#243330'}, l));
+  });
+  svg.append(svgEl('line', {x1:L, x2:W-R, y1:T+ih, y2:T+ih, stroke:'#9aa39f'}));
+  return svg;
+}
+function shortLabel(key, recs){
+  const map = {q3:'問3 手術の内容がわかった', q4:'問4 入院中の流れや、手術後の経過がわかった', q5:'問5 リハビリの内容がわかった',
+    q6:'問6 気をつける動きがわかった', q7:'問7 話す速さはちょうどよかった', q8:'問8 声は聞き取りやすかった', q9:'問9 文字や絵は見やすかった',
+    q10:'問10 手術への不安が少なくなった', q11:'問11 同じ手術を受ける方にすすめたい', q12:'問12 もう一度見たい'};
+  return map[key];
+}
+function hbarChart(recs){
+  const keys = []; for (let i = 3; i <= 12; i++) keys.push('q' + i);
+  const W = 1040, L = 400, R = 110, T = 10, rowH = 38, H = T + keys.length * rowH + 30;
+  const iw = W - L - R;
+  const svg = svgEl('svg', {class:'chart', viewBox:'0 0 ' + W + ' ' + H, role:'img'});
+  for (let v = 0; v <= 5; v++) {
+    const x = L + (v / 5) * iw;
+    svg.append(svgEl('line', {x1:x, x2:x, y1:T, y2:T + keys.length * rowH, stroke:'#e1e6e4'}),
+      svgEl('text', {x, y: T + keys.length * rowH + 22, 'text-anchor':'middle', 'font-size':14, fill:'#5c6b67'}, v));
+  }
+  keys.forEach((k, i) => {
+    const m = meanScore(recs, k), y = T + i * rowH;
+    svg.append(svgEl('text', {x: L - 12, y: y + rowH / 2 + 6, 'text-anchor':'end', 'font-size':17, fill:'#243330'}, shortLabel(k)));
+    svg.append(svgEl('rect', {x: L, y: y + 7, width: iw, height: rowH - 14, rx: 5, fill:'#eef3f1'}));
+    if (m != null) {
+      const col = m >= 4 ? '#0f7a6c' : m >= 3 ? '#c9a24a' : '#c9604a';
+      svg.append(svgEl('rect', {x: L, y: y + 7, width: (m / 5) * iw, height: rowH - 14, rx: 5, fill: col}));
+    }
+    svg.append(svgEl('text', {x: W - R + 12, y: y + rowH / 2 + 6, 'font-size':17, 'font-weight':700, fill:'#243330'}, m == null ? '－' : m.toFixed(2)));
+  });
+  return svg;
+}
+function demoChart(recs){
+  const groups = [
+    ['ご覧になった動画', 'video', [TKA, THA]],
+    ['年齢', 'age', PAGES[1].opts],
+    ['性別', 'sex', PAGES[2].opts],
+    ['記入した方', 'writer', PAGES[3].opts],
+    ['見た場所', 'place', PAGES[4].opts],
+  ];
+  const W = 1040, colW = W / groups.length, T = 34, rowH = 34;
+  const maxRows = Math.max(...groups.map(g => g[2].length));
+  const H = T + maxRows * rowH + 10;
+  const svg = svgEl('svg', {class:'chart', viewBox:'0 0 ' + W + ' ' + H, role:'img'});
+  const palette = ['#0f7a6c', '#6f8fc9', '#c9a24a', '#c9604a', '#8a6fb0'];
+  groups.forEach((g, gi) => {
+    const x0 = gi * colW + 8;
+    svg.append(svgEl('text', {x: x0, y: 22, 'font-size':17, 'font-weight':700, fill:'#0a5a50'}, g[0]));
+    const counts = countBy(recs, g[1], g[2]);
+    const tot = counts.reduce((a,b) => a+b, 0);
+    const max = Math.max(1, ...counts);
+    g[2].forEach((o, i) => {
+      const y = T + i * rowH;
+      const label = o.replace('の手術（人工膝関節）','').replace('の手術（人工股関節）','');
+      svg.append(svgEl('text', {x: x0, y: y + 14, 'font-size':14, fill:'#243330'}, label));
+      const bw = colW - 16 - 64;
+      svg.append(svgEl('rect', {x: x0, y: y + 18, width: bw, height: 10, rx: 4, fill:'#eef3f1'}));
+      svg.append(svgEl('rect', {x: x0, y: y + 18, width: (counts[i] / max) * bw, height: 10, rx: 4, fill: palette[gi]}));
+      svg.append(svgEl('text', {x: x0 + bw + 6, y: y + 28, 'font-size':14, 'font-weight':700, fill:'#243330'}, counts[i] + (tot ? '' : '')));
+    });
+  });
+  return svg;
+}
+
+/* ---- CSV / JSON ---- */
+function csvCell(v){
+  v = v == null ? '' : String(v);
+  return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function exportCSV(recs){
+  const header = ['No.','回答ID','回答日時','ご覧になった動画','年齢','性別','記入した方','見た場所',
+    '問1 満足度','問2 長さ','問3 手術の内容がわかった','問4 入院中の流れや、手術後の経過がわかった','問5 リハビリの内容がわかった',
+    '問6 気をつける動きがわかった','問7 話す速さはちょうどよかった','問8 声は聞き取りやすかった','問9 文字や絵は見やすかった',
+    '問10 手術への不安が少なくなった','問11 同じ手術を受ける方にすすめたい','問12 もう一度見たい',
+    '問13 わかりにくかったところ','問14 もっと知りたいこと','問15 その他、ご意見・ご感想'];
+  const rows = [header];
+  recs.forEach((r, i) => rows.push([i + 1, r.id, fmtStamp(r.submittedAt), r.video, r.age, r.sex, r.writer, r.place,
+    ...QKEYS.map(k => r[k]), r.q13, r.q14, r.q15]));
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}), '動画満足度アンケート_' + stampFile() + '.csv');
+  toast('CSVを書き出しました（' + recs.length + '件）');
+}
+function exportJSON(){
+  const data = {app:'ortho-video-survey', version: APP_VERSION, exportedAt: new Date().toISOString(), count: allRecords.length, responses: allRecords};
+  downloadBlob(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), '動画満足度アンケート_バックアップ_' + stampFile() + '.json');
+  toast('バックアップを書き出しました（' + allRecords.length + '件）');
+}
+async function importJSON(file){
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.responses) ? data.responses : null);
+    if (!list) throw new Error('format');
+    const ok = await confirmDialog({title:'バックアップから復元', message:'ファイルの中の回答 ' + list.length + ' 件を、この端末の回答に追加します。同じ回答は重複しません。よろしいですか？', ok:'復元する'});
+    if (!ok) return;
+    const res = await Store.merge(list);
+    allRecords = await Store.all(); renderDash();
+    toast('復元しました：追加 ' + res.added + ' 件、重複などで追加しなかったもの ' + res.skipped + ' 件');
+  } catch (e) {
+    toast('このファイルは読み込めませんでした。バックアップ (JSON) のファイルを選んでください。');
+  }
+}
+
+/* ======================= Start ======================= */
+renderPatient();
+
+/* ---------------- PWA: Service Worker 登録と更新通知 ---------------- */
+(function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.protocol !== 'http:') return;  // file:// では何もしない
+  const hadController = !!navigator.serviceWorker.controller;
+  let notified = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || notified) return;   // 初回インストール時は通知しない
+    notified = true;
+    toast('新しいバージョンがあります。', {label:'アプリを更新', fn: () => location.reload()});
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+})();
+</script>
+</body>
+</html>
